@@ -1,0 +1,190 @@
+/* Moving Up · Finanças (v93) — o banco é a única fonte.
+   · Gastos e entradas vêm só das transações do Open Finance (docs c:"bk"). Não há lançamento manual.
+   · Movimentos internos (entre suas contas, caixinhas, reservas, fatura, investimento) não contam.
+   · O app só LÊ. Quem cria, junta e espelha é o robô (automacao/openfinance.mjs), com ids fixos: nada duplica.
+   · Você pode trocar a categoria ou dizer "isso é movimento interno / não é" — o robô respeita a sua escolha. */
+const finAbrev=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const FIN_COR={"Alimentação":"#F59E0B","Mercado":"#84CC16","Transporte":"#38BDF8","Contas":"#A78BFA","Moradia":"#F472B6","Saúde":"#34D399","Educação":"#60A5FA","Assinaturas":"#E879F9","Lazer":"#FB923C","Vestuário":"#F87171","Esportes":"#22D3EE","Cuidados pessoais":"#FDA4AF","Doações":"#FCD34D","Compras":"#C084FC","Pix para pessoas":"#2DD4BF","Transferências":"#94A3B8","Outros":"#94A3B8"};
+const FIN_CATS=Object.keys(FIN_COR).filter(c=>c!=="Transferências");
+const finCor=c=>FIN_COR[c]||"#94A3B8";
+const finYM=(ym,k)=>{const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+k,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
+const finConta=s=>String(s||"").replace(/ - Institui.*?(?=( ·|$))/,"").replace(/Nu Pagamentos S\.A\./,"Nubank").replace(/^platinum/i,"Nubank").replace(/\(Conta Pr[ée]-paga\)/i,"conta").trim()||"Banco";
+/* movimento válido = não interno (a escolha do usuário vale mais que a regra) */
+const finInterno=b=>b&&b.c==="exp"?finExpInt(b):b.userInt!==undefined?!!b.userInt:!!b.interno;
+const finBk=()=>all("bk").filter(b=>b.d&&!finInterno(b));
+/* LISTA ÚNICA DE GASTOS: os mesmos "exp" do banco que a planilha usa (cartão parcelado = valor cheio na data da compra) */
+const finExpInt=e=>(e.bks||[e.bk]).filter(Boolean).some(id=>{const b=getD(id);return b&&finInterno(b);});
+const finGastos=()=>all("exp").filter(e=>(e.bk||String(e.id).startsWith("exp_bk"))&&e.d&&!finExpInt(e)).map(e=>Object.assign(e,{tipo:"saida"}));
+const finSai=(ym,ate)=>finGastos().filter(e=>e.d.startsWith(ym)&&(!ate||e.d<=ate));
+const finEnt=(ym,ate)=>finBk().filter(b=>b.tipo==="entrada"&&b.d.startsWith(ym)&&(!ate||b.d<=ate));
+const somaV=L=>L.reduce((a,b)=>a+(+b.v||0),0);
+
+/* ---------- sem lançamento manual de gasto ---------- */
+if(typeof save==="function"){const _saveFin=save;save=function(doc){
+  if(doc&&doc.c==="exp"&&!doc.bk&&!String(doc.id||"").startsWith("exp_bk")&&ofLigado()){
+    if(typeof toast==="function")toast("landmark","Gastos agora vêm só do banco","Pague no cartão, Pix ou débito: chega sozinho em até um dia.");return doc;}
+  return _saveFin.apply(this,arguments);};}
+function ofLigado(){const c=getD("pluggy");return !!(c&&c.on);}
+
+/* ---------- dados ---------- */
+function finDados(){const t=TODAY(),ym=t.slice(0,7),y=ym.slice(0,4),dia=+t.slice(8,10),ult=new Date(+y,+ym.slice(5,7),0).getDate();
+  const S=finSai(ym,t),E=finEnt(ym,t),gasto=somaV(S),ent=somaV(E);
+  /* faturas que vencem este mês (mesmo número do "A pagar") */
+  const futMes=[];let aCair=0;try{if(typeof finCartoes==="function")aCair=finCartoes().reduce((a,c)=>a+(c.proxVence&&c.proxVence.slice(0,7)===ym?c.aberta:0),0);}catch(e){}
+  const pm=finYM(ym,-1),pmG=somaV(finSai(pm)),pmAte=somaV(finSai(pm).filter(b=>+b.d.slice(8,10)<=dia));
+  const cats={};S.forEach(b=>{const c=b.catUser||b.cat||"Outros";cats[c]=(cats[c]||0)+(+b.v||0);});
+  const fonte={};S.forEach(b=>{const k=finConta(b.conta)+(/cart/i.test(b.conta||"")&&!/cart/i.test(finConta(b.conta))?" · cartão":"");fonte[k]=(fonte[k]||0)+(+b.v||0);});
+  const meses=[...Array(12)].map((_,i)=>{const k=y+"-"+String(i+1).padStart(2,"0");return{k,g:somaV(finSai(k,k<ym?null:t)),e:somaV(finEnt(k,k<ym?null:t)),fut:k>ym,pr:0};});
+  const catAno={};finBk().filter(b=>b.tipo==="saida"&&b.d.startsWith(y)&&b.d<=t).forEach(b=>{const c=b.catUser||b.cat||"Outros";catAno[c]=(catAno[c]||0)+(+b.v||0);});
+  /* compromissos: parcelas do cartão que já estão marcadas para os próximos meses */
+  const parcelas=[...Array(6)].map((_,i)=>{const k=finYM(ym,i+1);return{k,v:somaV(finSai(k))};});
+  const abertas=all("conta").filter(c=>c.status!=="paga"&&!c.bk&&!c.fin);
+  const pagar=abertas.filter(c=>c.tipo==="pagar").sort((a,b)=>(a.venc||"9").localeCompare(b.venc||"9"));
+  const receber=abertas.filter(c=>c.tipo==="receber").sort((a,b)=>(a.venc||"9").localeCompare(b.venc||"9"));
+  const lim=typeof finLimite==="function"?finLimite(ym):typeof limiteMes==="function"?limiteMes(ym):+(cfg().orc||0);
+  const ritmo=dia>=3?gasto/dia*ult:null;
+  const of=getD("pluggy")||{};const L=all("bk").filter(b=>b.d&&b.d.startsWith(ym)).sort((a,b)=>b.d.localeCompare(a.d)||(b.v-a.v));
+  return{t,ym,y,dia,ult,S,E,gasto,ent,aCair,futMes,pmG,pmAte,cats,fonte,meses,catAno,parcelas,pagar,receber,lim,ritmo,of,L};}
+
+/* ---------- gráficos ---------- */
+/* gasto acumulado dia a dia: eixo com valores em R$, dias marcados, pontos nos dias com gasto e linha do mês passado */
+function finGrafMes(F){const W=640,H=170,L=56,B=22,n=F.ult,hoje=F.dia;const por=Array(n).fill(0);F.S.forEach(b=>{const d=+b.d.slice(8,10);if(d>=1&&d<=n)por[d-1]+=+b.v||0;});
+  let acc=0;const P=por.slice(0,hoje).map(v=>acc+=v);const ref=F.lim||F.pmG||0;const max=Math.max(acc,ref,1)*1.1;
+  const x=d=>L+(d-1)/(n-1)*(W-L-8),y=v=>H-B-v/max*(H-B-10);
+  const passo=max>4000?1000:max>1500?500:max>600?200:100;const linhas=[];for(let v=0;v<=max;v+=passo)linhas.push(v);
+  const path=P.map((v,i)=>(i?"L":"M")+x(i+1).toFixed(1)+" "+y(v).toFixed(1)).join(" ");
+  const ticks=[1,8,15,22,n];
+  return `<svg class="fin-svg fin-gm" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gasto acumulado: ${money(acc)} até o dia ${hoje}">
+    ${linhas.map(v=>`<line x1="${L}" x2="${W-8}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="g"/><text x="${L-8}" y="${(y(v)+4).toFixed(1)}" class="ax">${v>=1000?(v/1000).toLocaleString("pt-BR")+" mil":v}</text>`).join("")}
+    ${ticks.map(d=>`<text x="${x(d).toFixed(1)}" y="${H-4}" class="lb">${d}</text>`).join("")}
+    ${ref?`<line x1="${x(1)}" y1="${y(ref).toFixed(1)}" x2="${x(n)}" y2="${y(ref).toFixed(1)}" class="ref"/><text x="${W-10}" y="${(y(ref)-6).toFixed(1)}" class="rt">${F.lim?"limite":"mês passado"} ${money(ref)}</text>`:""}
+    ${P.length?`<path d="${path} L${x(P.length).toFixed(1)} ${H-B} L${x(1)} ${H-B}Z" class="area"/><path d="${path}" class="ln"/>`:""}
+    ${P.map((v,i)=>por[i]?`<circle cx="${x(i+1).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" class="pt"><title>dia ${i+1}: ${money(por[i])} · acumulado ${money(v)}</title></circle>`:"").join("")}
+    ${P.length?`<text x="${Math.min(x(P.length)+8,W-90).toFixed(1)}" y="${(y(acc)-10).toFixed(1)}" class="now">${money(acc)}</text>`:""}
+  </svg><div class="cmd-s">Passe o mouse nos pontos para ver o gasto de cada dia.</div>`;}
+function finBarrasAno(M,ym){const W=640,H=150,n=12,bw=W/n,max=Math.max(1,...M.map(m=>Math.max(m.g+m.pr,m.e)));const y=v=>H-v/max*H;
+  return `<svg class="fin-svg" viewBox="0 -18 ${W} ${H+40}" role="img" aria-label="Gastos e entradas por mês">
+   ${(()=>{const st=max>16000?5000:max>8000?2000:max>4000?1000:500;const o=[];for(let v=st;v<=max;v+=st)o.push(v);return o.map(v=>`<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="g"/><text x="2" y="${(y(v)-3).toFixed(1)}" class="ax">${(v/1000).toLocaleString("pt-BR")} mil</text>`).join("");})()}
+   ${M.map((m,i)=>{const x=i*bw,cur=m.k===ym,tot=m.g+m.pr;return `<g class="${cur?"cur":""}${m.fut?" fut":""}">
+     ${m.e?`<rect x="${(x+bw*.52).toFixed(1)}" y="${y(m.e).toFixed(1)}" width="${(bw*.3).toFixed(1)}" height="${(H-y(m.e)).toFixed(1)}" rx="3" class="be"><title>${finAbrev[i]}: entrou ${money(m.e)}</title></rect>`:""}
+     ${m.pr?`<rect x="${(x+bw*.18).toFixed(1)}" y="${y(tot).toFixed(1)}" width="${(bw*.34).toFixed(1)}" height="${(y(m.g)-y(tot)).toFixed(1)}" rx="3" class="bp"><title>${finAbrev[i]}: ${money(m.pr)} já marcados (parcelas)</title></rect>`:""}
+     ${m.g?`<rect x="${(x+bw*.18).toFixed(1)}" y="${y(m.g).toFixed(1)}" width="${(bw*.34).toFixed(1)}" height="${(H-y(m.g)).toFixed(1)}" rx="3" class="bg"><title>${finAbrev[i]}: gastou ${money(m.g)}</title></rect>`:""}
+     ${tot?`<text x="${(x+bw*.35).toFixed(1)}" y="${(y(tot)-5).toFixed(1)}" class="vl">${tot>=1000?(tot/1000).toFixed(1).replace(".",",")+"k":Math.round(tot)}</text>`:""}
+     <text x="${(x+bw/2).toFixed(1)}" y="${H+16}" class="lb">${finAbrev[i]}</text></g>`;}).join("")}
+  </svg>`;}
+function finCatBars(obj,tot,max=7){const L=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const top=L.slice(0,max),resto=L.slice(max).reduce((a,x)=>a+x[1],0);if(resto)top.push(["Outras",resto]);
+  if(!top.length)return `<div class="cmd-s">Nenhum gasto do banco ainda.</div>`;const m=top[0][1]||1;
+  return `<div class="fin-cats">${top.map(([c,v])=>`<div class="fin-cat"><span class="fin-cn"><i style="background:${finCor(c)}"></i>${esc(c)}</span><span class="fin-cb"><b style="width:${(v/m*100).toFixed(1)}%;background:${finCor(c)}"></b></span><span class="fin-cv">${money(v)}<small>${tot?Math.round(v/tot*100):0}%</small></span></div>`).join("")}</div>`;}
+function finDonut(obj,tot){const L=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,6);if(!tot)return"";const R=46,C=2*Math.PI*R;let off=0;
+  const cores=["#7CFFB2","#38BDF8","#A78BFA","#F59E0B","#F472B6","#94A3B8"];
+  return `<div class="fin-donut"><svg viewBox="0 0 120 120" role="img" aria-label="De onde saiu o dinheiro">${L.map(([k,v],i)=>{const l=v/tot*C;const s=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${cores[i]}" stroke-width="16" stroke-dasharray="${l.toFixed(2)} ${(C-l).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"><title>${esc(k)}: ${money(v)}</title></circle>`;off+=l;return s;}).join("")}</svg>
+   <div class="fin-leg">${L.map(([k,v],i)=>`<div><i style="background:${cores[i]}"></i><span>${esc(k)}</span><b>${money(v)}</b></div>`).join("")}</div></div>`;}
+function finKpi(lab,val,sub,cls,ver){if(ver){const on=VIEW.finVer===ver;return `<button class="fin-k fin-kc${on?" on":""}" data-a="finVer" data-v="${ver}" aria-expanded="${on}"><div class="fin-kl">${lab}<span class="fin-ver">${on?"fechar":"ver lista"} ${ic(on?"chevron-up":"chevron-down")}</span></div><div class="fin-kv ${cls||""}">${val}</div><div class="cmd-s">${sub}</div></button>`;}
+  return `<div class="fin-k"><div class="fin-kl">${lab}</div><div class="fin-kv ${cls||""}">${val}</div><div class="cmd-s">${sub}</div></div>`;}
+const finLista=(L,tipo)=>L.length?L.slice(0,6).map(c=>{const venc=c.venc||"";const atras=venc&&venc<TODAY();
+  return `<button class="cmd-cta" data-a="go" data-v='${gv({v:"contas"}).replace(/'/g,"&#39;")}'><span class="grow">${esc(c.desc||c.quem||"Conta")}<small class="${atras&&tipo==="pagar"?"dn":""}">${!venc?"sem data":atras?(tipo==="pagar"?"vencida":"atrasado")+" · "+fdate(venc).slice(0,5):venc===TODAY()?"hoje":fdate(venc).slice(0,5)}</small></span><b class="cmd-n ${tipo==="receber"?"up":""}">${money(+c.valor||0)}</b></button>`;}).join("")+(L.length>6?`<div class="cmd-s">+ ${L.length-6} mais</div>`:""):`<div class="cmd-s">Nada em aberto.</div>`;
+/* uma linha de transação: categoria editável e "interno / não é interno" */
+function finLinha(b){const int=finInterno(b);const fut=b.d>TODAY();const cat=b.c==="exp"?(b.cat||"Outros"):(b.catUser||b.cat||"Outros");
+  return `<div class="fin-tx${int?" int":""}${fut?" fut":""}"><span class="fin-td">${fdate(b.d).slice(0,5)}</span>
+   <span class="fin-tn"><b>${esc(finNome(b))}</b><small>${b.nomeUser||b.nome?esc(finBanco(b).slice(0,34))+" · ":""}${esc(finConta(b.conta))}${fut?" · ainda vai cair":""}${int?" · movimento interno":""}</small></span>
+   ${b.tipo==="saida"&&!int?`<select class="fin-sel" data-fincat="${esc(b.id)}" aria-label="Categoria">${FIN_CATS.map(c=>`<option${c===cat?" selected":""}>${c}</option>`).join("")}</select>`:`<span class="fin-tag">${int?"interno":"entrada"}</span>`}
+   <b class="cmd-n ${int?"":b.tipo==="saida"?"dn":"up"}">${b.tipo==="saida"?"−":"+"}${money(b.v)}</b>
+   <button class="lk small" data-a="finRen" data-v="${esc(b.id)}" title="Renomear" aria-label="Renomear">${ic("pencil")}</button>
+   <button class="lk small" data-a="finInt" data-v="${esc(b.id)}" title="${int?"Contar de novo como gasto/entrada":"Não é gasto nem entrada: é dinheiro meu indo de um lugar para outro"}">${int?"contar":"é interno"}</button></div>`;}
+
+/* nome que você deu (vale em todo o app); o nome do banco fica embaixo, pequeno */
+function finBkDe(b){if(b.c==="exp")return (b.bks||[b.bk]).filter(Boolean).map(getD).filter(Boolean);
+  if(b.cartao&&(b.parcTot||0)>1){const k=x=>(x.conta||"")+"|"+(x.compraTs||x.compra||"")+"|"+x.parcTot;const L=all("bk").filter(x=>x.parcTot===b.parcTot&&k(x)===k(b));if(L.length)return L;}
+  return [b];}
+function finFatLinha(b){const p=String(b.desc).match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*$/);const n=finNome(b).replace(/\s*\d{1,2}\s*\/\s*\d{1,2}\s*$/,"");
+  return `<div class="fx-row"><span class="fx-d">${fdate(b.d).slice(0,5)}</span><span class="fx-n" title="${esc(finBanco(b))}">${esc(n)}${p?`<em>${p[1]}/${p[2]}</em>`:""}<small>${esc(finConta(b.conta).replace(/ · cartão$/,""))}</small></span><b class="fx-val">${money(b.v)}</b><button class="ib fx-ed" data-a="finRen" data-v="${esc(b.id)}" title="Renomear" aria-label="Renomear ${esc(n)}">${ic("pencil")}</button></div>`;}
+/* faturas que vencem este mês: barra proporcional + seletor + itens (compacto) */
+function finFatBox(){let C=[];try{C=finCartoes().filter(c=>c.proxVence&&c.proxVence.slice(0,7)===TODAY().slice(0,7)&&c.aberta>0);}catch(e){}
+  const mesN=finMesN[+TODAY().slice(5,7)-1];
+  if(!C.length)return `<div class="cmd-mh">${ic("credit-card")} Faturas de ${mesN}</div><div class="cmd-s">Nenhuma fatura vence este mês.</div>`;
+  const tot=C.reduce((a,c)=>a+c.aberta,0);const sel=C.some(c=>c.banco===VIEW.finFat)?VIEW.finFat:"";const cor=c=>finBancoCor(c.banco);
+  const cs=C.find(c=>c.banco===sel);const val=cs?cs.aberta:tot;
+  const its=C.filter(c=>!sel||c.banco===sel).flatMap(c=>c.itens).sort((a,b)=>b.d.localeCompare(a.d)||b.v-a.v);
+  const ver=VIEW.finFatVer,N=ver?its.length:Math.min(4,its.length);
+  const bar=`<div class="fx-bar" role="img" aria-label="Divisão das faturas por cartão">${C.map(c=>`<i data-a="finFat" data-v="${esc(c.banco)}" title="${esc(c.banco)}: ${money(c.aberta)}" style="flex:${c.aberta};background:${cor(c)};opacity:${!sel||sel===c.banco?1:.25}"></i>`).join("")}</div>`;
+  const seg=`<div class="fx-seg" role="radiogroup" aria-label="Escolher fatura">${[{banco:""}].concat(C).map(c=>`<button role="radio" aria-checked="${sel===c.banco}" class="${sel===c.banco?"on":""}" data-a="finFat" data-v="${esc(c.banco)}"><i style="background:${c.banco?cor(c):"var(--ink,#fff)"}"></i>${c.banco?esc(c.banco):"Todas"}</button>`).join("")}</div>`;
+  const info=cs?`fecha ${finDM(cs.proxFecha)} · <b>vence ${finDM(cs.proxVence)}</b>${cs.fechou?" · fechada":" · ainda aberta"}`:C.map(c=>`<span style="white-space:nowrap"><i class="fx-dot" style="background:${cor(c)}"></i>${esc(c.banco)} ${money(c.aberta)}</span>`).join(" · ")+` · vencem ${[...new Set(C.map(c=>finDM(c.proxVence)))].join(" e ")}`;
+  return `<div class="cmd-mh">${ic("credit-card")} Faturas de ${mesN}</div>
+   <div class="fx-top"><div><div class="fx-v">${money(val)}</div><div class="fx-i">${info}</div></div>${seg}</div>
+   ${bar}
+   <div class="fx-l">${its.slice(0,N).map(finFatLinha).join("")}</div>
+   ${its.length>4?`<button class="lk small fx-more" data-a="finFatVer">${ver?"mostrar menos":`ver todos os ${its.length} itens`} ${ic(ver?"chevron-up":"chevron-down")}</button>`:""}`;}
+ACT.finFat=_x=>{const v=FINV(_x);VIEW.finFat=VIEW.finFat===v?"":v;if(typeof MUF!=="undefined")MUF.key="";rr();};
+ACT.finFatVer=()=>{VIEW.finFatVer=!VIEW.finFatVer;if(typeof MUF!=="undefined")MUF.key="";rr();};
+function finBanco(b){if(b.c!=="exp")return b.desc||"";return b.descBanco||String(b.desc||"").replace(/\s*\(\d+x de [^)]*\)\s*$/,"");}
+function finNome(b){if(b.c==="exp"){const k=finBkDe(b).find(x=>x.nomeUser);if(!k)return b.desc;const m=String(b.desc).match(/\((\d+x de [^)]*)\)\s*$/);return k.nomeUser+(m?` (${m[1]})`:"");}return b.nomeUser||b.desc;}
+ACT.finRen=_x=>{const id=FINV(_x);const b=getD(id);if(!b)return;const at=(finBkDe(b).find(x=>x.nomeUser)||{}).nomeUser||b.nomeUser||"";
+  sheet(`<h2>Renomear</h2><p class="small muted" style="margin:0 0 10px">No banco aparece como: <b>${esc(finBanco(b))}</b></p>
+   <label class="fld"><span>Nome que você quer ver</span><input id="finRenI" maxlength="60" placeholder="Ex.: Fone Bluetooth, Presente da Rafa…" value="${esc(at)}"></label>
+   <div class="btns"><button class="btn full" data-a="finRenOk" data-v="${esc(id)}">Salvar</button>${at?`<button class="btn ghost full" data-a="finRenOk" data-v="${esc(id)}|x">Voltar ao nome do banco</button>`:""}</div>`);
+  setTimeout(()=>{const i=$("finRenI");if(i){i.focus();i.select();i.onkeydown=e=>{if(e.key==="Enter")ACT.finRenOk(id);};}},60);};
+ACT.finRenOk=_x=>{const v0=FINV(_x);const [id,lim]=String(v0).split("|");const b=getD(id);if(!b)return;
+  const n=lim==="x"?"":(($("finRenI")||{}).value||"").replace(/\s+/g," ").trim().slice(0,60);
+  finBkDe(b).forEach(k=>{if(n)k.nomeUser=n;else delete k.nomeUser;save(k);});
+  const ks=new Set(finBkDe(b).map(k=>k.id));const exps=b.c==="exp"?[b]:all("exp").filter(e=>(e.bks||[e.bk]).some(x=>ks.has(x)));
+  exps.forEach(e=>{if(!e.descBanco)e.descBanco=finBanco(e);const m=String(e.desc).match(/\((\d+x de [^)]*)\)\s*$/);e.desc=(n||e.descBanco)+(m?` (${m[1]})`:"");save(e);});
+  closeSheet();if(typeof MUF!=="undefined")MUF.key="";rr();toast("pencil",n?"Renomeado":"Nome do banco de volta",n||finBanco(b));};
+
+/* ---------- painel ---------- */
+function finPainel(grafMes){const F=finDados();const aba=["mes","ano","mov"].includes(VIEW.finT)?VIEW.finT:"mes";const saldo=F.ent-F.gasto;
+  const pTot=F.pagar.reduce((a,c)=>a+(+c.valor||0),0),rTot=F.receber.reduce((a,c)=>a+(+c.valor||0),0);
+  const tabs=`<div class="fin-top"><div class="fin-tabs" role="tablist">${[["mes","Mês"],["ano","Ano"],["mov","Movimentações"]].map(([k,l])=>`<button role="tab" aria-selected="${aba===k}" class="${aba===k?"on":""}" data-a="finT" data-v="${k}">${l}</button>`).join("")}</div>
+    <span class="cmd-s fin-sync">${ic("landmark")} ${F.of.on?(F.of.sync?"banco atualizado "+new Date(F.of.sync).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"esperando a primeira busca"):"Open Finance desligado (Ajustes)"}</span></div>`;
+  let corpo="";
+  if(aba==="mes"){const diff=F.pmAte?Math.round((F.gasto/F.pmAte-1)*100):null;const comp=F.gasto+F.aCair;
+    corpo=`${typeof finEdPrompt==="function"?finEdPrompt():""}<div class="fin-kr">
+      ${finKpi("Gasto no mês",money(F.gasto),(F.S.length+(F.S.length===1?" gasto":" gastos"))+(diff==null?"":` · ${diff>0?"+":""}${diff}% vs. 1 a ${F.dia} de ${finAbrev[+finYM(F.ym,-1).slice(5)-1]}`),"","gastos")}
+      ${finKpi("Entrou no mês",money(F.ent),F.E.length?F.E.length+(F.E.length===1?" entrada no banco":" entradas no banco"):"nada entrou ainda","up","entradas")}
+      ${finKpi("Saldo do mês",(saldo<0?"−":"")+money(Math.abs(saldo)),saldo<0?"saiu mais do que entrou":"sobrou até agora",saldo<0?"dn":"up")}
+      ${finKpi("A pagar de fatura em "+finAbrev[+F.ym.slice(5)-1],money(F.aCair),(typeof finCartoes==="function"?finCartoes().filter(c=>c.proxVence&&c.proxVence.slice(0,7)===F.ym).map(c=>c.banco+" "+money(c.aberta)+" · vence "+fdate(c.proxVence).slice(0,5)).join(" | "):"")||"nenhuma fatura vence este mês","")}
+     </div>
+     ${VIEW.finVer==="gastos"?`<div class="fin-box fin-open"><div class="cmd-mh">${ic("arrow-up-right")} Gastos de ${finAbrev[+F.ym.slice(5)-1]} até hoje<b class="r dn">${money(F.gasto)}</b></div>${F.S.length?F.S.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.v-a.v).map(finLinha).join(""):`<div class="cmd-s">Nenhum gasto no banco este mês.</div>`}${F.futMes.length?`<div class="cmd-mh" style="margin-top:10px">${ic("calendar-clock")} Ainda vão cair este mês<b class="r">${money(F.aCair)}</b></div>${F.futMes.sort((a,b)=>a.d.localeCompare(b.d)).map(finLinha).join("")}`:""}</div>`:""}
+     ${VIEW.finVer==="entradas"?`<div class="fin-box fin-open"><div class="cmd-mh">${ic("arrow-down-left")} Entradas de ${finAbrev[+F.ym.slice(5)-1]}<b class="r up">${money(F.ent)}</b></div>${F.E.length?F.E.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(finLinha).join(""):`<div class="cmd-s">Nenhuma entrada no banco este mês.</div>`}<div class="cmd-s fin-note" style="margin-top:6px">Transferências entre as suas contas (Mercado Pago ↔ Nubank), caixinhas e rendimentos não entram aqui.</div></div>`:""}
+     <div class="fin-g2">
+      <div class="fin-box"><div class="cmd-mh">${ic("trending-up")} Gasto acumulado no mês</div>${finGrafMes(F)}</div>
+      <div class="fin-box"><div class="cmd-mh">${ic("pie-chart")} Por categoria</div>${finCatBars(F.cats,F.gasto,6)}</div>
+     </div>
+     <div class="fin-g2">${typeof finPagarBox==="function"?finPagarBox():""}<div class="fin-box"><div class="cmd-mh">${ic("hand-coins")} A receber <b class="r up">${money(rTot)}</b></div>${finLista(F.receber,"receber")}</div></div>
+     ${typeof finCartoes==="function"&&finCartoes().length?`<div class="fin-cards">${finCartoes().map(finFaturaCard).join("")}</div>`:""}
+     <div class="fin-g2">
+      <div class="fin-box">${finFatBox()}</div>
+      ${typeof finParcelasBox==="function"?finParcelasBox():""}
+     </div>`;}
+  else if(aba==="ano"){const pass=F.meses.filter(m=>!m.fut&&m.g>0);const totG=F.meses.reduce((a,m)=>a+m.g,0),totE=F.meses.reduce((a,m)=>a+m.e,0);
+    const med=pass.length?totG/pass.length:0;const maior=pass.slice().sort((a,b)=>b.g-a.g)[0];const maxP=Math.max(1,...F.parcelas.map(p=>p.v));const totP=F.parcelas.reduce((a,p)=>a+p.v,0);
+    corpo=`<div class="fin-kr">
+      ${finKpi("Gasto em "+F.y,money(totG),pass.length?pass.length+(pass.length===1?" mês com dados do banco":" meses com dados do banco"):"sem dados ainda","")}
+      ${finKpi("Entrou em "+F.y,money(totE),"entradas no banco","up")}
+      ${finKpi("Média por mês",money(med),maior?`maior: ${finAbrev[+maior.k.slice(5)-1]} (${money(maior.g)})`:"","")}
+      ${finKpi("Saldo do ano",(totE-totG<0?"−":"")+money(Math.abs(totE-totG)),"entradas − gastos",totE-totG<0?"dn":"up")}
+     </div>
+     <div class="fin-box"><div class="cmd-mh">${ic("bar-chart-3")} Mês a mês<span class="r fin-lg"><i class="bg"></i>gastos <i class="bp"></i>parcelas marcadas <i class="be"></i>entradas</span></div>${finBarrasAno(F.meses,F.ym)}
+      <div class="cmd-s fin-note">Tudo vem do banco (Nubank e Mercado Pago), sem transferências entre as suas contas. Passe o mouse nas barras para ver os valores.</div></div>
+     <div class="fin-g2">${typeof finSaudeBox==="function"?finSaudeBox():""}${typeof finRelBox==="function"?finRelBox():""}</div>
+     <div class="fin-g2">
+      <div class="fin-box"><div class="cmd-mh">${ic("pie-chart")} Categorias do ano</div>${finCatBars(F.catAno,totG,8)}${rTot?`<div class="cmd-s" style="margin-top:6px">A receber em aberto (editais e outros): <b class="up">${money(rTot)}</b></div>`:""}</div>
+      ${typeof finParcelasBox==="function"&&finParcelasBox()?finParcelasBox():`<div class="fin-box"><div class="cmd-mh">${ic("calendar-clock")} Parcelas já marcadas no cartão<b class="r dn">${money(totP)}</b></div><div class="fin-prev">${F.parcelas.map(p=>`<div class="fin-pv"><span>${finAbrev[+p.k.slice(5)-1]}</span><span class="fin-cb"><b style="width:${(p.v/maxP*100).toFixed(1)}%;background:#FF8A7A"></b></span><b class="cmd-n">${p.v?money(p.v):"—"}</b></div>`).join("")}</div></div>`}
+     </div>`;}
+  else{const int=F.L.filter(finInterno).length;
+    corpo=`<div class="cmd-s fin-note">Tudo o que o banco trouxe em ${finAbrev[+F.ym.slice(5)-1]}. Movimentos internos (entre suas contas, caixinhas, reservas, fatura, investimento) ficam apagados e não entram nas contas. Se o app errou, toque em <b>é interno</b> ou <b>contar</b>.</div>
+     <div class="fin-box">${F.L.length?F.L.map(finLinha).join(""):`<div class="cmd-s">Nada do banco este mês ainda.</div>`}
+      <div class="cmd-s" style="margin-top:6px">${F.L.length} movimentações · ${int} internas · ${F.L.length-int} contam</div></div>`;}
+  return tabs+corpo;}
+
+ACT.finVer=_x=>{const v=FINV(_x);VIEW.finVer=VIEW.finVer===v?null:v;if(typeof MUF!=="undefined")MUF.key="";rr();};
+ACT.finT=_x=>{const v=FINV(_x);VIEW.finVer=null;VIEW.finT=v;if(typeof MUF!=="undefined")MUF.key="";rr();};
+ACT.finInt=_x=>{const id=FINV(_x);const b0=getD(id);if(!b0)return;
+  if(b0.c==="exp"){const novo=!finExpInt(b0);(b0.bks||[b0.bk]).filter(Boolean).forEach(x=>{const k=getD(x);if(k){k.userInt=novo;save(k);}});if(typeof MUF!=="undefined")MUF.key="";rr();toast("landmark",novo?"Não conta mais como gasto":"Volta a contar",b0.desc||"");return;}
+  const b=b0;b.userInt=!finInterno(b);save(b);if(typeof MUF!=="undefined")MUF.key="";rr();
+  toast("landmark",b.userInt?"Marcado como movimento interno":"Volta a contar",b.desc);};
+document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest("[data-fincat]");if(!s)return;const b=getD(s.dataset.fincat);if(!b)return;
+  if(b.c==="exp"){b.cat=s.value;save(b);}else{b.catUser=s.value;save(b);}
+  if(typeof MUF!=="undefined")MUF.key="";rr();});
+
+/* com o banco ligado, o card de "gasto rápido" sai (no celular entra o resumo "Dinheiro do mês") */
+if(typeof secGasto==="function"){const _sgFin=secGasto;secGasto=function(){return ofLigado()?"":_sgFin.apply(this,arguments);};}
