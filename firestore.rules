@@ -1,17 +1,63 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada pessoa só lê e grava os próprios dados (inclui os tokens dos aparelhos para os avisos).
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function ok() { return request.auth != null && request.auth.token.email_verified == true; }
+    function admin() { return ok() && (request.auth.token.email in ['flaviosantosp12@gmail.com']
+                       || exists(/databases/$(database)/documents/admins/$(request.auth.uid))); }
+    function dono() { return ok() && resource.data.criador == request.auth.uid; }
+    function soMuda(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
+    // a lista só pode ganhar ou perder o próprio usuário
+    function soEu(campo) {
+      let antes = resource.data.get(campo, []).toSet();
+      let depois = request.resource.data.get(campo, []).toSet();
+      return antes.difference(depois).union(depois.difference(antes)).hasOnly([request.auth.uid]);
     }
-    // Fila de avisos: cada item leva o uid do dono e o id começa com esse uid.
-    // Quem envia é o GitHub Actions (automacao/enviar-avisos.mjs), com a conta de serviço do Firebase.
-    match /pushq/{id} {
-      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
-      allow create, update: if request.auth != null
-        && request.resource.data.uid == request.auth.uid
-        && id.matches(request.auth.uid + '_.*');
+    function txt(c, max) { return !(c in request.resource.data) || (request.resource.data[c] is string && request.resource.data[c].size() <= max); }
+    function textos() { return txt('titulo', 120) && txt('nome', 120) && txt('local', 200) && txt('historia', 3000)
+                        && txt('letra', 6000) && txt('resumo', 1500) && txt('desc', 1500) && txt('detalhes', 2000)
+                        && txt('aviso', 600) && txt('detalhe', 1500); }
+
+    match /grupos/{gid} {
+      allow read: if ok();
+      allow create: if ok() && textos() && request.resource.data.criador == request.auth.uid;
+      allow update: if admin() || (ok() && textos() && request.auth.uid in resource.data.membros)
+                    || (ok() && soMuda(['membros']) && soEu('membros'));
+      allow delete: if admin();
+      match /contatos/{uid} {
+        allow read: if admin() || (ok() && request.auth.uid in get(/databases/$(database)/documents/grupos/$(gid)).data.membros);
+        allow write: if ok() && request.auth.uid == uid && txt('whats', 20) && txt('apelido', 60) && txt('foto', 120000);
+      }
     }
+    match /eventos/{id} {
+      allow read: if ok();
+      allow create: if ok() && textos() && request.resource.data.criador == request.auth.uid
+                    && (admin() || request.resource.data.get('destaque', false) == false);
+      allow update: if admin() || (dono() && textos() && request.resource.data.get('destaque', false) == resource.data.get('destaque', false)) || (ok() && soMuda(['vou']) && soEu('vou'))
+        || (ok() && textos() && request.resource.data.get('destaque', false) == resource.data.get('destaque', false) && resource.data.get('grupo', '') != '' && request.auth.uid in get(/databases/$(database)/documents/grupos/$(resource.data.grupo)).data.get('membros', []));
+      allow delete: if admin() || dono();
+    }
+    match /musicas/{id}  { allow read: if ok(); allow create: if ok() && textos() && request.resource.data.criador == request.auth.uid; allow update: if admin() || (dono() && textos()); allow delete: if admin() || dono(); }
+    match /editais/{id}  { allow read: if ok(); allow create: if ok() && textos() && request.resource.data.criador == request.auth.uid; allow update: if admin() || (dono() && textos()); allow delete: if admin() || dono(); }
+    match /produtos/{id} { allow read: if ok(); allow create: if ok() && textos() && request.resource.data.criador == request.auth.uid; allow update: if admin() || (dono() && textos()); allow delete: if admin() || dono(); }
+    match /perfis/{uid}  { allow read: if ok(); allow write: if (ok() && request.auth.uid == uid && txt('apelido', 60) && txt('foto', 120000) && txt('niver', 5)) || admin(); }
+    match /denuncias/{id} { allow create: if ok() && textos() && request.resource.data.por == request.auth.uid && request.resource.data.get('lida', false) == false; allow read, delete: if admin(); allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lida']); }
+    match /caronas/{id} { allow read: if ok(); allow create: if ok() && textos() && txt('destino',160) && txt('evento',160) && txt('whats',20) && request.resource.data.criador == request.auth.uid; allow update, delete: if admin() || dono(); }
+    match /biblioteca/{id} { allow read: if ok(); allow create: if ok() && textos() && txt('autor',160) && request.resource.data.criador == request.auth.uid; allow update, delete: if admin() || dono(); }
+    match /apoiadores/{id} { allow read: if ok(); allow write: if admin(); }
+    match /pedidosApoio/{id} { allow create: if ok() && textos() && txt('grupo',60) && (!('valor' in request.resource.data) || request.resource.data.valor == 0 || request.resource.data.valor >= 10) && txt('msg',1500) && txt('empresa',160) && request.resource.data.criador == request.auth.uid; allow read, delete: if admin(); }
+    match /mestres/{id} {
+      allow read: if ok();
+      allow create: if ok() && textos() && txt('texto', 5000) && request.resource.data.criador == request.auth.uid;
+      allow update: if admin() || (dono() && textos() && txt('texto', 5000) && request.resource.data.criador == resource.data.criador);
+      allow delete: if admin() || dono();
+    }
+    match /admins/{uid} {
+      allow get: if ok() && (request.auth.uid == uid || admin());
+      allow create: if ok() && request.auth.uid == uid
+        && request.resource.data.senha == get(/databases/$(database)/documents/config/segredo).data.senha;
+      allow delete: if ok() && (request.auth.uid == uid || admin());
+    }
+    match /config/{doc} { allow read: if false; allow write: if admin(); }
+    match /data/users/{uid}/{doc=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }
   }
 }

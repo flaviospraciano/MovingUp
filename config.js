@@ -1,17 +1,13 @@
-// Configuração do Moving Up (projeto Firebase movingup-2d72f).
-window.MU_CONFIG = {
+// Configuração do Capoeira Sobralense (Firebase).
+window.CS_CONFIG = {
   firebase: {
-    apiKey: "AIzaSyBBj1u8ciGe3NZu4QfgUTLdgn1UKFufO30",
-    authDomain: "movingup-2d72f.firebaseapp.com",
-    projectId: "movingup-2d72f",
-    storageBucket: "movingup-2d72f.firebasestorage.app",
-    messagingSenderId: "33745866676",
-    appId: "1:33745866676:web:eb258d5cc0176413a66ce1"
+    apiKey: "AIzaSyCsNUpqgKPNL2vu3momFpQi0kE4lNmBWig",
+    authDomain: "capoeira-sobralense.firebaseapp.com",
+    projectId: "capoeira-sobralense",
+    storageBucket: "capoeira-sobralense.firebasestorage.app",
+    messagingSenderId: "327322970845",
+    appId: "1:327322970845:web:3dfb1614592b814bb20934"
   },
-  // Avisos com o app fechado: "chave pública" do par de chaves Web Push.
-  // Firebase Console → Configurações do projeto → Cloud Messaging → Configuração da Web → Gerar par de chaves.
-  vapidKey: "BP7rGV6kQHY09bkZPrOrELD7ftn_l31s8JBohrbvRpHbw-oKf5utltprkI4WZqPEs6vRVCqOJqLItZziSUQxSgM",
-  // Deixe vazio: a chave do Gemini agora é colada no app (Ajustes → Voz do Jarvis),
-  // para não ficar exposta no GitHub.
-  geminiKey: ""
+  storage: false, // sem Storage: áudios e fotos entram por link
+  admins: ["flaviosantosp12@gmail.com"]
 };
