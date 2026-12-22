@@ -1,7 +1,7 @@
 // Service worker do Moving Up: funciona offline, atualiza em segundo plano e recebe os avisos (push).
 // Os arquivos do app abrem na hora a partir do cache e são atualizados em segundo plano:
 // uma mudança publicada no GitHub aparece na próxima vez que o app for aberto.
-const CACHE="mu-8.9";
+const CACHE="mu-8.10";
 const LIBS="mu-libs"; /* bibliotecas grandes de fora (contador pela câmera, planilha): ficam entre versões */
 const APP=["./","index.html","config.js","css/app.css","css/desktop.css","moving-up.webmanifest","mu-logo.svg","mu-icon-192.png","mu-icon-512.png","mu-maskable-512.png","mu-apple-touch.png",
   ...["01-base","02-modulos","03-nuvem","04-ferramentas","05-produtividade","06-kegel","07-curso","08-atabaque","09-violao","10-pro","11-gratidao",
