@@ -62,6 +62,8 @@ const st=document.createElement("style");st.id="visCent";st.textContent=`
   --topbg:#100C2A;--navbg:#16113A;--shadow:0 14px 30px -18px rgba(4,2,18,.9);color-scheme:only dark}
 :root:root [style*="--c1"]{--t:color-mix(in srgb,var(--c1) 16%,#1A1440);--t2:color-mix(in srgb,var(--c1) 26%,#1A1440);--t3:color-mix(in srgb,var(--c1) 40%,#1A1440);--deep:color-mix(in srgb,var(--c1) 55%,#FFF6E6)}
 html body{background:#0B0820!important;color:var(--ink)}
+#sheet .in,.sheet .in{background:var(--sf)!important;border:1px solid rgba(255,246,230,.10);border-bottom:0}
+.sheet{background:rgba(5,4,16,.72)!important}
 body,input,textarea,select,button{font-family:var(--body)}
 
 .ntx,.cmd-nota .ntx{color:#FFF6E6!important}
@@ -76,7 +78,7 @@ body,input,textarea,select,button{font-family:var(--body)}
 #nav .on .ni,#nav button.on>span:first-child{background:#6C4CF1!important;color:#fff!important}
 .bar i,.todo-pg .bar i,.rfprog i{background:#FFC93C!important}
 .top{background:#0B0820!important}
-input,textarea,select,.in{background-color:rgba(255,246,230,.05)!important;border-color:rgba(255,246,230,.12)!important;color:var(--ink)!important}
+input,textarea,select{background-color:rgba(255,246,230,.05)!important;border-color:rgba(255,246,230,.12)!important;color:var(--ink)!important}
 input:focus,textarea:focus,select:focus{border-color:#FFC93C!important;box-shadow:0 0 0 3px rgba(255,201,60,.14)!important}
 /* quadro de notas: respiro e cores */
 body:has(.qn-board) .app{padding-left:max(28px,var(--gut,28px))!important}
