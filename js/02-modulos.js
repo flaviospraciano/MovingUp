@@ -599,7 +599,7 @@ VIEWS.ajustes=()=>{const c=cfg();const mode=DB.be.kind==="cloud";let h=topbar("A
    <div class="btns h"><button class="btn ghost" data-a="bkExp">${ic("download")} Exportar cópia</button><button class="btn ghost" data-a="bkImp">${ic("cloud-upload")} Importar</button></div>
    ${fb?`<div class="btns"><button class="btn ghost full" data-a="migrar">${ic("cloud-upload")} Enviar dados deste aparelho para a nuvem</button><button class="btn danger full" data-a="logout">${ic("log-out")} Sair da conta</button></div>`:""}
    <p class="tiny faint" style="margin:10px 0 0">A cópia exportada leva textos, números e checks. ${fb?"As fotos ficam na nuvem.":"As fotos continuam guardadas "+(mode?"na sua conta":"neste aparelho")+"."}</p></div>`;
-  return `<div class="app">${h}<div class="foot">Moving Up · versão 8.19</div></div>`;};
+  return `<div class="app">${h}<div class="foot">Moving Up · versão 8.21</div></div>`;};
 CH.cfgNome=el=>{const c=cfg();c.nome=el.value.trim();save(c);};
 ACT.cfgTema=el=>{const c=cfg();c.tema2=el.dataset.v;save(c);applyTheme();rr();};
 ACT.frNew=()=>frForm(null);ACT.frEdit=el=>frForm(+el.dataset.i);
