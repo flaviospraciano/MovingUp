@@ -113,7 +113,8 @@ ACT.qnImportArq=async()=>{const fs=await new Promise(res=>{const i=document.crea
   catch(e){console.error(e);toast("triangle-alert","Arquivo não reconhecido","Use o .json exportado do Trello.");}};
 
 (function(){if(document.getElementById("qncss"))return;const st=document.createElement("style");st.id="qncss";st.textContent=`
-.qn-app .board{user-select:none;-webkit-user-select:none}.qn-app input,.qn-app textarea{user-select:text}.qn-board{gap:14px!important;padding-bottom:22px!important;min-height:60vh}
+.qn-app .board{user-select:none;-webkit-user-select:none}.qn-app input,.qn-app textarea{user-select:text}html[data-dkv="quadro"] .app,body:has(.qn-board) .app{max-width:none!important;padding-right:0!important}body:has(.qn-board) .qn-board{max-width:none!important;padding-right:24px!important;margin-right:0}
+.qn-board{gap:14px!important;padding-bottom:22px!important;min-height:60vh}
 .qn-col{flex:0 0 288px;scroll-snap-align:start;background:var(--sf2);border:1px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;max-height:calc(100vh - 170px)}
 .qn-ch{display:flex;align-items:center;gap:6px;padding:4px 4px 10px}
 .qn-nm{flex:1;min-width:0;text-align:left;border:0;background:none;color:var(--ink);font:650 .95rem/1.2 var(--disp);letter-spacing:-.015em;cursor:pointer;padding:4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
