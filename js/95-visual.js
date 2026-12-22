@@ -36,3 +36,18 @@ b,strong{font-weight:650}
 .alb>span{font-weight:500!important;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.albums{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 `;document.head.appendChild(st);})();
+
+/* ---------- transições suaves entre telas (só quando muda de tela, não a cada atualização) ---------- */
+(function(){if(window._muVT)return;window._muVT=1;let ult="";const red=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const chave=()=>{try{return JSON.stringify([VIEW.v,VIEW.a||"",VIEW.ano||"",VIEW.id||"",VIEW.t||""]);}catch(e){return "";}};
+  const _render=render;render=function(){const k=chave();const muda=ult&&k!==ult;ult=k;
+    if(muda&&document.startViewTransition&&!red()&&DB.be){try{document.startViewTransition(()=>{_render.apply(this,arguments);window.scrollTo(0,0);});return;}catch(e){}}
+    if(muda&&!red()){_render.apply(this,arguments);const v=document.getElementById("view");if(v){v.classList.remove("mu-in");void v.offsetWidth;v.classList.add("mu-in");}return;}
+    return _render.apply(this,arguments);};
+  const st=document.createElement("style");st.textContent=`
+::view-transition-old(root){animation:muOut .14s ease-in both}::view-transition-new(root){animation:muNew .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes muOut{to{opacity:0;transform:translateY(-4px)}}@keyframes muNew{from{opacity:0;transform:translateY(8px)}}
+#view.mu-in{animation:muNew .2s cubic-bezier(.2,.8,.2,1)}
+.sheet,#sheet>*{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s}
+button,.btn,.card,.alb,.qn-card,.tp-it{-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root),#view.mu-in{animation:none}}`;document.head.appendChild(st);})();
