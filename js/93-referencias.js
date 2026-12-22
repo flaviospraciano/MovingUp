@@ -161,4 +161,4 @@ ACT.rfDel=el=>{const f=getD(el.dataset.id);if(!f)return;confirmSheet("Apagar est
 @media (max-width:560px){.rfal{grid-template-columns:1fr 1fr;gap:10px}.rfg{gap:6px}.rftb .btn{padding:8px 10px}}`;document.head.appendChild(st);})();
 
 /* garante que as Tarefas novas carreguem mesmo se o index.html antigo ainda estiver no ar */
-(function(){if([...document.scripts].some(s=>/94-tarefas-pro/.test(s.src)))return;const s=document.createElement("script");s.src="js/94-tarefas-pro.js?v=8.9";s.onload=()=>{try{rr();}catch(e){}};document.head.appendChild(s);})();
+(function(){if([...document.scripts].some(s=>/94-tarefas-pro/.test(s.src)))return;const s=document.createElement("script");s.src="js/94-tarefas-pro.js?v=8.10";s.onload=()=>{try{rr();}catch(e){}};document.head.appendChild(s);})();

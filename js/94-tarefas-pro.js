@@ -180,3 +180,26 @@ setTimeout(()=>{try{const t=TODAY();let n=0;all("todo").filter(x=>!x.ok&&!x.tpLi
 .tp-doca span{font:700 .75rem/1 var(--body);color:var(--faint,#8189A3);white-space:nowrap;margin-right:2px}
 .tp-doca b{flex:none;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.06);color:var(--ink,#E8EAF2);font:700 .8rem/1 var(--body);text-transform:capitalize;white-space:nowrap}
 .tp-doca b.tp-ov{background:var(--brand,#7CFFB2);color:#0B0D12;outline:0}`;document.head.appendChild(st);})();
+
+/* ---------- datas sempre como DIA/MÊS/ANO (o campo nativo segue o idioma do navegador, ex.: 12/30/2026) ---------- */
+(()=>{const br=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?`${v.slice(8,10)}/${v.slice(5,7)}/${v.slice(0,4)}`:"";
+  function aplica(inp){if(inp.dataset.br||inp.type!=="date")return;inp.dataset.br="1";
+    const w=document.createElement("span");w.className="dtbr";inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
+    const t=document.createElement("input");t.type="text";t.inputMode="numeric";t.placeholder="dd/mm/aaaa";t.maxLength=10;t.className=inp.className+" dtbr-t";t.value=br(inp.value);
+    if(inp.getAttribute("aria-label"))t.setAttribute("aria-label",inp.getAttribute("aria-label")+" (dia/mês/ano)");if(inp.id){t.dataset.para=inp.id;}
+    const b=document.createElement("button");b.type="button";b.className="dtbr-b";b.setAttribute("aria-label","Abrir calendário");b.innerHTML=ic("calendar");
+    w.insertBefore(t,inp);w.appendChild(b);
+    t.addEventListener("input",()=>{let d=t.value.replace(/\D/g,"").slice(0,8);let f=d;if(d.length>4)f=d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4);else if(d.length>2)f=d.slice(0,2)+"/"+d.slice(2);t.value=f;
+      if(d.length===8){const iso=`${d.slice(4)}-${d.slice(2,4)}-${d.slice(0,2)}`;const D=new Date(iso+"T12:00");if(!isNaN(D)&&D.getDate()===+d.slice(0,2)){inp.value=iso;inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}));t.classList.remove("err");}else t.classList.add("err");}
+      else if(!d.length){inp.value="";inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}));}});
+    b.addEventListener("click",()=>{try{inp.showPicker();}catch(e){inp.focus();inp.click();}});
+    inp.addEventListener("change",()=>{t.value=br(inp.value);});
+    /* quando o app muda o valor por código */
+    const d0=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");Object.defineProperty(inp,"value",{get(){return d0.get.call(this);},set(v){d0.set.call(this,v);t.value=br(v);},configurable:true});}
+  const varre=r=>{(r.querySelectorAll?r.querySelectorAll('input[type="date"]'):[]).forEach(aplica);};
+  new MutationObserver(M=>M.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches('input[type="date"]'))aplica(n);else varre(n);}}))).observe(document.documentElement,{childList:true,subtree:true});
+  varre(document);
+  const st=document.createElement("style");st.textContent=`.dtbr{position:relative;display:flex;align-items:center;width:100%}.dtbr>input[type=date]{position:absolute;inset:0;opacity:0;pointer-events:none;width:100%}
+  .dtbr-t{width:100%;padding-right:44px!important}.dtbr-t.err{border-color:var(--no,#FF6B7A)!important}
+  .dtbr-b{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;color:var(--soft,#B4BACB);cursor:pointer;border-radius:8px}.dtbr-b .i{width:18px;height:18px}
+  .tp-od .dtbr{width:150px}.tp-od .dtbr-t{border:0;background:transparent;padding:0 30px 0 0!important}`;document.head.appendChild(st);})();
