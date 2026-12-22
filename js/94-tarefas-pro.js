@@ -16,7 +16,7 @@ Object.assign(ICONS,{"tp-flag":'<path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/
 const tpProjs=()=>{const d=getD("tproj");return d&&Array.isArray(d.L)?d.L:TP_PROJ0;};
 const tpNorm=s=>String(s||"").toLowerCase();
 function tpProjDe(x){if(x.proj==="-")return null;if(x.proj)return tpProjs().find(p=>p.id===x.proj)||null;const t=tpNorm(x.t);return tpProjs().find(p=>(p.kw||[]).some(k=>k&&t.includes(tpNorm(k))))||null;}
-const tpPrio=x=>x.prio||(x.imp?"alta":"");
+const tpPrio=x=>x.imp?"alta":(x.prio==="baixa"?"baixa":"");
 const tpOcorr=x=>{const m=String(x.id||"").match(/_(\d{4}-\d{2}-\d{2})$/);return m?m[1]:x.d;};
 const tpAtrasada=(x,t)=>!x.ok&&x.d<=t&&((x.prazo&&x.prazo<t)||(x.ev&&tpOcorr(x)<t));
 const TP_DSEM=["dom","seg","ter","qua","qui","sex","sáb"];
