@@ -806,3 +806,10 @@ button.fin-k:hover,button.fin-k.on{border-color:var(--acc)}
 #view .board .col .pp:hover{background:#3B446B}
 #view .board .col input{background:#171B2E;border:1px solid #56608E}
 }
+
+/* v8.29 · todos os editais visíveis em grade, sem corte à direita */
+@media (min-width:1100px){
+#view .app #board.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;align-items:start;margin:0;padding:4px 0 96px;max-width:none;overflow:visible}
+#view #board .col{width:auto;max-width:none;min-width:0}
+#view #board ~ #bdots{display:none}
+}
