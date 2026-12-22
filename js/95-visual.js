@@ -7,7 +7,7 @@
   if(!document.querySelector('link[href*="DM+Sans"]')){const l=document.createElement("link");l.rel="stylesheet";
     l.href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Archivo:wght@600;700;800;900&display=swap";document.head.appendChild(l);}
   const st=document.createElement("style");st.id="vis812";st.textContent=`
-:root:root,:root:root[data-theme],:root:root[data-theme="auto"]{--disp:"Archivo","DM Sans","Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",system-ui,sans-serif;--body:"DM Sans","Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"DM Sans","Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",system-ui,sans-serif}
+:root:root,:root:root[data-theme],:root:root[data-theme="auto"]{--disp:"Archivo","DM Sans","MuEmoji",system-ui,sans-serif;--body:"DM Sans","MuEmoji",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"DM Sans","MuEmoji",system-ui,sans-serif}
 html body{font-family:var(--body);font-feature-settings:"cv11","ss01","tnum" 0;letter-spacing:-.011em;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 h1,h2,h3,.hello,.top h1,.sec h2,.cmd-h,.cmd-hello,.dk-brand b,.lg-art h1{font-family:var(--disp)!important;letter-spacing:-.025em!important}
 .top h1{font-weight:650!important}.sec h2,.cmd-h{font-weight:600!important;letter-spacing:-.015em!important}
@@ -54,7 +54,7 @@ button,.btn,.card,.alb,.qn-card,.tp-it{-webkit-tap-highlight-color:transparent}
 
 /* CORES DA IDENTIDADE CENTELHA — cores chapadas, sem degradê */
 (function(){if(document.getElementById("visCent"))return;
-{const ln=document.createElement("link");ln.rel="stylesheet";ln.href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap";if(!document.querySelector('link[href*="Noto+Color+Emoji"]'))document.head.appendChild(ln);}
+{const fe=document.createElement("style");fe.textContent='@font-face{font-family:"MuEmoji";src:local("Segoe UI Emoji"),local("Apple Color Emoji"),local("Noto Color Emoji"),url(https://fonts.gstatic.com/s/notocoloremoji/v32/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFab5s79iz64w.ttf);unicode-range:U+00A9,U+00AE,U+203C,U+2049,U+2122,U+2139,U+2194-21AA,U+231A-23FF,U+24C2,U+25AA-27BF,U+2934-2935,U+2B05-2B55,U+3030,U+303D,U+3297,U+3299,U+1F000-1FAFF}';document.head.appendChild(fe);}
 if(!document.querySelector('link[href*="Newsreader"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,500;1,6..72,600&display=swap";document.head.appendChild(l);}
 const st=document.createElement("style");st.id="visCent";st.textContent=`
 :root:root,:root:root[data-theme],:root:root[data-theme="auto"],:root:root[data-theme="light"],:root:root[data-theme="dark"]{--bg:#0B0820;--sf:#1A1440;--sf2:#1F1849;--sf3:#2B2358;--line:rgba(255,246,230,.10);--ink:#FFF6E6;--soft:#D3CBEA;--faint:#9E95C4;
@@ -63,7 +63,7 @@ const st=document.createElement("style");st.id="visCent";st.textContent=`
 :root:root [style*="--c1"]{--t:color-mix(in srgb,var(--c1) 16%,#1A1440);--t2:color-mix(in srgb,var(--c1) 26%,#1A1440);--t3:color-mix(in srgb,var(--c1) 40%,#1A1440);--deep:color-mix(in srgb,var(--c1) 55%,#FFF6E6)}
 html body{background:#0B0820!important;color:var(--ink)}
 body,input,textarea,select,button{font-family:var(--body)}
-.ntx,.cmd-nota,.qn-card,.tp-it,textarea,.ntx *{font-variant-emoji:emoji}
+
 .ntx,.cmd-nota .ntx{color:#FFF6E6!important}
 .card,.cmd-c,.fin,.qn-col,.lg-card,.rfac,.pc{background:#1A1440!important;border:1px solid rgba(255,246,230,.10)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -20px rgba(4,2,18,.9)!important}
 .qn-card{background:#2A2262!important;border:1px solid rgba(255,246,230,.13)!important;box-shadow:0 6px 14px -10px rgba(4,2,18,.9)!important;transition:transform .15s}
@@ -87,7 +87,7 @@ body:has(.qn-board) .app{padding-left:max(28px,var(--gut,28px))!important}
 .qn-cards{gap:10px!important;padding:2px 4px 4px 2px!important}
 .qn-card:hover{border-color:var(--qa,#FFC93C)!important}
 /* saudação: fonte serifada, clara */
-.cmd-hello,.cmd-hello .g{font-family:"Newsreader","Noto Color Emoji",Georgia,serif!important;font-weight:700!important;letter-spacing:-.02em!important;color:#F3EEFF!important}
+.cmd-hello,.cmd-hello .g{font-family:"Newsreader","MuEmoji",Georgia,serif!important;font-weight:700!important;letter-spacing:-.02em!important;color:#F3EEFF!important}
 .cmd-hello b{font-family:"Newsreader",Georgia,serif!important;font-style:italic!important;font-weight:600!important;background:linear-gradient(100deg,#C08A2E 0%,#FFC93C 30%,#FFF1B8 48%,#FFC93C 62%,#C08A2E 100%)!important;background-size:220% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:muOuro 6s ease-in-out infinite;padding-right:.08em}
 @keyframes muOuro{0%,100%{background-position:100% 0}50%{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.cmd-hello b{animation:none}}
