@@ -50,7 +50,12 @@ async function m27Arrastar(){try{const S=await getSortable(),grade=document.quer
 }catch(e){console.error(e);}}
 
 /* corrige alvos criados a partir do dia de uma data no texto (ex.: "prova 31/01" virou alvo 31) */
-function m27Corrigir(L){L.forEach(m=>{const d=/(\d{1,2})\/\d{1,2}/.exec(m.t||"");if(d&&!m.fsrc&&!(+m.atual)&&+m.alvo===+d[1]){m.alvo="";save(m);}});}
+function m27Corrigir(L){L.forEach(m=>{if(m.fsrc||+m.atual||!(+m.alvo))return;const t=m.t||"",a=+m.alvo;
+  const din=/^\s*R\$\s*([\d.,]+)\s*mil\b/i.exec(t);
+  if(din){const v=num(din[1].replace(/\./g,""))*1000;if(a!==v){m.alvo=v;m.un="R$";save(m);}return;}
+  if(/^\s*\d/.test(t))return;
+  const falsos=[/(\d{1,2})\/\d{1,2}/,/(\d+)\s*min\b/i,/(\d+)\s*[tg]b\b/i,/iphone\s*(\d+)/i].map(r=>r.exec(t)).filter(Boolean).map(x=>+x[1]);
+  if(falsos.includes(a)){m.alvo="";save(m);}});}
 
 VIEWS.ciclo=()=>{const L=m27Metas();m27Corrigir(L);
   let h=topbar("2027","ciclo",`<button class="opabrir" data-a="go" data-v="${gv({v:"umapagina"})}">Uma página</button>`);
