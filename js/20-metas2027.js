@@ -53,7 +53,7 @@ async function m27Arrastar(){try{const S=await getSortable(),grade=document.quer
 function m27Corrigir(L){L.forEach(m=>{const d=/(\d{1,2})\/\d{1,2}/.exec(m.t||"");if(d&&!m.fsrc&&!(+m.atual)&&+m.alvo===+d[1]){m.alvo="";save(m);}});}
 
 VIEWS.ciclo=()=>{const L=m27Metas();m27Corrigir(L);
-  let h=topbar("2027","ciclo");
+  let h=topbar("2027","ciclo",`<button class="opabrir" data-a="go" data-v="${gv({v:"umapagina"})}">Uma página</button>`);
   if(!L.length&&!m27Cats().length)h+=empty("ciclo","Monte o seu 2027","Cole sua lista de metas para criar tudo de uma vez, ou comece por uma categoria.",`<button class="btn" data-a="m27Importar">Colar minha lista</button> <button class="btn ghost" data-a="m27Cat">Criar categoria</button>`);
   else{h+=m27Quadro(L)+`<button class="lk" data-a="m27Importar">Colar mais metas</button>`;after(m27Arrastar);}
   return `<div class="app m27">${h}</div>${fab("m27Nova","Nova meta")}`;};
