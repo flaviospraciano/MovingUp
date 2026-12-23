@@ -24,19 +24,24 @@ function m27Fonte(t){if(/v[ií]deo|palestra|curso/i.test(t)||!/^\s*\d/.test(t))r
 
 /* ---------- tela ---------- */
 function m27Card(m){const p=m27Pct(m),auto=m.fsrc,num=+m.alvo>0,nc=(m.com||[]).length;
+  const nivel=m.feito?"Concluída":num?m27N(m.atual)+"/"+m27N(m.alvo):"A fazer";
   return `<div class="m27q ${m.feito?"ok":""}" data-id="${m.id}">
   <button class="m27ck" data-a="m27Feito" data-id="${m.id}" aria-pressed="${!!m.feito}" aria-label="Concluir: ${esc(m.t)}">${ic("check")}</button>
-  <button class="m27b" data-a="m27Editar" data-id="${m.id}">${m.img?imgTag(m.img,"full","m27foto",m.t):""}<b>${esc(m.t)}</b>
-   ${num?`<span class="bar"><i style="width:${p}%"></i></span><small>${m27N(m.atual)} de ${m27N(m.alvo)} ${esc(m.un||"")}${auto?" · automático":""}</small>`:""}
-   ${m.prazo?`<small>até ${fdate(m.prazo)}</small>`:""}${nc?`<small>💬 ${nc}: ${esc(m.com[nc-1].t.slice(0,60))}</small>`:""}</button>
+  <button class="m27b" data-a="m27Editar" data-id="${m.id}">${m.img?imgTag(m.img,"full","m27foto",m.t):""}<span class="m27l"><b>${esc(m.t)}</b><em>${nivel}</em></span>
+   ${num&&!m.feito?`<span class="bar"><i style="width:${p}%"></i></span>`:""}
+   ${auto?`<small>automático</small>`:""}${m.prazo?`<small>até ${fdate(m.prazo)}</small>`:""}${nc?`<small>💬 ${nc}: ${esc(m.com[nc-1].t.slice(0,60))}</small>`:""}</button>
   ${num&&+m.alvo<=1000&&!auto&&!m.feito?`<button class="m27mais" data-a="m27Mais" data-id="${m.id}" aria-label="Somar 1">+1</button>`:""}</div>`;}
+const m27Anel=(p,cls="")=>`<span class="m27anel ${cls}" style="--p:${p}"><b>${p}%</b></span>`;
+/* se o nome já começa com emoji, ele vira o ícone do bloco */
+const m27Tit=c=>{const x=/^(\p{Extended_Pictographic}\uFE0F?)\s*(.+)$/u.exec(c.n);return x?[x[1],x[2]]:[c.e,c.n];};
 function m27Quadro(L){const cats=m27Cats(),filtro=VIEW.cat||"";
   const sem=L.filter(m=>!cats.some(c=>c.id===m.cat));
   const todas=cats.concat(sem.length?[{id:"",e:"📌",n:"Sem categoria",cor:"#6F6C88",fixa:1}]:[]);
-  let h=`<div class="m27chips"><button data-a="m27Filtro" data-v="" aria-pressed="${!filtro}">Todas</button>${cats.map(c=>`<button data-a="m27Filtro" data-v="${c.id}" aria-pressed="${filtro===c.id}">${esc(c.e)} ${esc(c.n)}</button>`).join("")}<button data-a="m27Cat">${ic("plus")} Categoria</button></div><div class="m27grid">`;
+  let h=`<div class="m27chips"><button data-a="m27Filtro" data-v="" aria-pressed="${!filtro}">Todas</button>${cats.map(c=>`<button data-a="m27Filtro" data-v="${c.id}" aria-pressed="${filtro===c.id}">${esc(m27Tit(c).join(" "))}</button>`).join("")}<button data-a="m27Cat">${ic("plus")} Categoria</button></div><div class="m27grid">`;
   h+=todas.filter(c=>!filtro||c.id===filtro).map(c=>{const G=c.fixa?sem:L.filter(m=>m.cat===c.id);
-    return `<section class="card m27col" data-cat="${c.id}" style="--c1:${c.cor}"><header><span class="m27e">${esc(c.e)}</span><div class="grow"><b>${esc(c.n)}</b><small>${G.filter(m=>m.feito).length}/${G.length} missões · ${m27Media(G)}%</small></div>
-    ${c.fixa?"":`<button class="ib" data-a="m27Cat" data-id="${c.id}" aria-label="Editar categoria">${ic("pencil")}</button>`}</header><div class="bar"><i style="width:${m27Media(G)}%"></i></div>
+    const[e,n]=m27Tit(c);
+    return `<section class="card m27col" data-cat="${c.id}" style="--c1:${c.cor}"><header><span class="m27e">${esc(e)}</span><div class="grow"><b>${esc(n)}</b><small>${G.filter(m=>m.feito).length} de ${G.length} concluídas</small></div>
+    ${m27Anel(m27Media(G))}${c.fixa?"":`<button class="ib" data-a="m27Cat" data-id="${c.id}" aria-label="Editar categoria">${ic("pencil")}</button>`}</header>
     <div class="m27lista" data-cat="${c.id}">${G.map(m27Card).join("")}</div><button class="lk" data-a="m27Nova" data-cat="${c.id}">${ic("plus")} Meta</button></section>`;}).join("");
   return h+`</div>`;}
 
@@ -58,7 +63,8 @@ function m27Corrigir(L){L.forEach(m=>{if(m.fsrc||+m.atual||!(+m.alvo))return;con
   if(falsos.includes(a)){m.alvo="";save(m);}});}
 
 VIEWS.ciclo=()=>{const L=m27Metas();m27Corrigir(L);
-  let h=topbar("2027","ciclo",`<button class="opabrir" data-a="go" data-v="${gv({v:"umapagina"})}">Uma página</button>`);
+  let h=topbar("2027","ciclo");const feitas=L.filter(m=>m.feito).length;
+  if(L.length)h+=`<div class="m27ano">${m27Anel(m27Media(L),"g")}<div class="grow"><h2>Meu 2027</h2><p>${feitas} de ${L.length} metas concluídas · faltam ${L.length-feitas}</p><span class="bar"><i style="width:${m27Media(L)}%"></i></span></div></div>`;
   if(!L.length&&!m27Cats().length)h+=empty("ciclo","Monte o seu 2027","Cole sua lista de metas para criar tudo de uma vez, ou comece por uma categoria.",`<button class="btn" data-a="m27Importar">Colar minha lista</button> <button class="btn ghost" data-a="m27Cat">Criar categoria</button>`);
   else{h+=m27Quadro(L)+`<button class="lk" data-a="m27Importar">Colar mais metas</button>`;after(m27Arrastar);}
   return `<div class="app m27">${h}</div>${fab("m27Nova","Nova meta")}`;};
