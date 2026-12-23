@@ -6,7 +6,7 @@
      + {cat, com:[{d,t}], img}
    Categorias: documento único "cat2027" {list:[{id,e,n,cor}]}
    ====================================================================== */
-const M27_ANO=2027,M27_XP=100,M27_NIVEL=500;
+const M27_ANO=2027;
 const M27_CORES=["#6D28D9","#E11D48","#0369A1","#B45309","#047857","#BE185D","#4338CA","#C2410C"];
 MODS.ciclo={n:"2027",ic:"rocket",c1:"#6D28D9",c2:"#FF3D7F",g:3,v:{v:"ciclo"}};
 
@@ -15,7 +15,7 @@ const cicAberto=()=>null,cicSem=()=>0,cicFim=c=>c.ini,cicSemIni=c=>c.ini,cicNota
 
 const m27Cats=()=>(single("cat2027",{list:[]}).list||[]);
 function m27SalvarCats(L){const d=single("cat2027",{list:[]});d.list=L;save(d);}
-const m27Metas=()=>all("ano").filter(m=>+m.ano===M27_ANO).sort((a,b)=>(!!a.feito-!!b.feito)||(a.o||a.u||0)-(b.o||b.u||0));
+const m27Metas=()=>all("ano").filter(m=>+m.ano===M27_ANO).sort((a,b)=>(a.o??a.u??0)-(b.o??b.u??0));
 const m27Pct=m=>m.feito?100:(+m.alvo>0?clamp(Math.round((+m.atual||0)/+m.alvo*100),0,99):0);
 const m27Media=L=>L.length?Math.round(sum(L.map(m27Pct))/L.length):0;
 const m27N=v=>(+v||0).toLocaleString("pt-BR");
@@ -24,9 +24,9 @@ function m27Fonte(t){if(/v[ií]deo|palestra|curso/i.test(t)||!/^\s*\d/.test(t))r
 
 /* ---------- tela ---------- */
 function m27Card(m){const p=m27Pct(m),auto=m.fsrc,num=+m.alvo>0,nc=(m.com||[]).length;
-  return `<div class="m27q ${m.feito?"ok":""}">
+  return `<div class="m27q ${m.feito?"ok":""}" data-id="${m.id}">
   <button class="m27ck" data-a="m27Feito" data-id="${m.id}" aria-pressed="${!!m.feito}" aria-label="Concluir: ${esc(m.t)}">${ic("check")}</button>
-  <button class="m27b" data-a="m27Editar" data-id="${m.id}"><b>${esc(m.t)}</b>
+  <button class="m27b" data-a="m27Editar" data-id="${m.id}">${m.img?imgTag(m.img,"full","m27foto",m.t):""}<b>${esc(m.t)}</b>
    ${num?`<span class="bar"><i style="width:${p}%"></i></span><small>${m27N(m.atual)} de ${m27N(m.alvo)} ${esc(m.un||"")}${auto?" · automático":""}</small>`:""}
    ${m.prazo?`<small>até ${fdate(m.prazo)}</small>`:""}${nc?`<small>💬 ${nc}: ${esc(m.com[nc-1].t.slice(0,60))}</small>`:""}</button>
   ${num&&+m.alvo<=1000&&!auto&&!m.feito?`<button class="m27mais" data-a="m27Mais" data-id="${m.id}" aria-label="Somar 1">+1</button>`:""}</div>`;}
@@ -35,27 +35,32 @@ function m27Quadro(L){const cats=m27Cats(),filtro=VIEW.cat||"";
   const todas=cats.concat(sem.length?[{id:"",e:"📌",n:"Sem categoria",cor:"#6F6C88",fixa:1}]:[]);
   let h=`<div class="m27chips"><button data-a="m27Filtro" data-v="" aria-pressed="${!filtro}">Todas</button>${cats.map(c=>`<button data-a="m27Filtro" data-v="${c.id}" aria-pressed="${filtro===c.id}">${esc(c.e)} ${esc(c.n)}</button>`).join("")}<button data-a="m27Cat">${ic("plus")} Categoria</button></div><div class="m27grid">`;
   h+=todas.filter(c=>!filtro||c.id===filtro).map(c=>{const G=c.fixa?sem:L.filter(m=>m.cat===c.id);
-    return `<section class="card m27col" style="--c1:${c.cor}"><header><span class="m27e">${esc(c.e)}</span><div class="grow"><b>${esc(c.n)}</b><small>${G.filter(m=>m.feito).length}/${G.length} missões · ${m27Media(G)}%</small></div>
+    return `<section class="card m27col" data-cat="${c.id}" style="--c1:${c.cor}"><header><span class="m27e">${esc(c.e)}</span><div class="grow"><b>${esc(c.n)}</b><small>${G.filter(m=>m.feito).length}/${G.length} missões · ${m27Media(G)}%</small></div>
     ${c.fixa?"":`<button class="ib" data-a="m27Cat" data-id="${c.id}" aria-label="Editar categoria">${ic("pencil")}</button>`}</header><div class="bar"><i style="width:${m27Media(G)}%"></i></div>
-    ${G.map(m27Card).join("")}<button class="lk" data-a="m27Nova" data-cat="${c.id}">${ic("plus")} Meta</button></section>`;}).join("");
+    <div class="m27lista" data-cat="${c.id}">${G.map(m27Card).join("")}</div><button class="lk" data-a="m27Nova" data-cat="${c.id}">${ic("plus")} Meta</button></section>`;}).join("");
   return h+`</div>`;}
-function m27Mapa(L){const cats=m27Cats();
-  const itens=L.filter(m=>m.img||(m.com||[]).length||m.sonho);
-  return `<p class="small muted">Os sonhos que você quer ver. Abra uma meta e adicione foto, comentário ou marque “No mapa dos sonhos”.</p><div class="m27mapa">${itens.map(m=>{const c=cats.find(x=>x.id===m.cat)||{e:"✨",cor:"#6D28D9"};const u=(m.com||[]).slice(-1)[0];
-    return `<button class="m27sonho ${m.feito?"ok":""}" style="--c1:${c.cor}" data-a="m27Editar" data-id="${m.id}">${m.img?imgTag(m.img,"full","",m.t):`<span class="m27bg">${esc(c.e)}</span>`}
-    <span class="m27leg"><b>${m.feito?"🏆 ":""}${esc(m.t)}</b>${u?`<small>${esc(u.t.slice(0,90))}</small>`:""}<span class="bar"><i style="width:${m27Pct(m)}%"></i></span></span></button>`;}).join("")}
-    <button class="m27sonho m27add" data-a="m27Nova" data-sonho="1">${ic("plus")}<b>Novo sonho</b></button></div>`;}
-VIEWS.ciclo=()=>{const L=m27Metas(),ab=VIEW.ct||"metas",feitas=L.filter(m=>m.feito).length,xp=feitas*M27_XP,niv=Math.floor(xp/M27_NIVEL)+1;
-  let h=topbar("2027","ciclo")+`<div class="hero row"><div class="ring" style="--p:${m27Media(L)}"><b>${m27Media(L)}%</b></div><div class="grow"><h2>Nível ${niv}</h2><div class="small muted">${xp} XP · faltam ${niv*M27_NIVEL-xp} para o próximo<br>${feitas} de ${L.length} missões concluídas</div></div></div>
-  <div class="tabs"><button data-a="m27Aba" data-v="metas" aria-pressed="${ab==="metas"}">Missões</button><button data-a="m27Aba" data-v="mapa" aria-pressed="${ab==="mapa"}">Mapa dos sonhos</button></div>`;
+
+/* ---------- arrastar: metas entre blocos e blocos entre si ---------- */
+async function m27Arrastar(){try{const S=await getSortable(),grade=document.querySelector(".m27grid");if(!grade)return;
+  const base={animation:180,delay:180,delayOnTouchOnly:true,touchStartThreshold:6,forceFallback:true,fallbackOnBody:true,fallbackTolerance:5,scroll:true,forceAutoScrollFallback:true,scrollSensitivity:110,scrollSpeed:16,ghostClass:"sg",chosenClass:"sc"};
+  qa(".m27lista",grade).forEach(el=>S.create(el,{...base,group:"m27",draggable:".m27q",filter:".m27ck,.m27mais",preventOnFilter:false,emptyInsertThreshold:40,
+    onEnd:e=>{const cat=e.to.dataset.cat;qa(".m27q",e.to).forEach((x,i)=>{const m=getD(x.dataset.id);if(m&&(m.cat!==cat||m.o!==i)){m.cat=cat;m.o=i;save(m);}});rr();}}));
+  if(!VIEW.cat)S.create(grade,{...base,draggable:".m27col",handle:"header",filter:".ib",preventOnFilter:false,
+    onEnd:()=>{const C=m27Cats();m27SalvarCats(qa(".m27col",grade).map(x=>C.find(c=>c.id===x.dataset.cat)).filter(Boolean));rr();}});
+}catch(e){console.error(e);}}
+
+/* corrige alvos criados a partir do dia de uma data no texto (ex.: "prova 31/01" virou alvo 31) */
+function m27Corrigir(L){L.forEach(m=>{const d=/(\d{1,2})\/\d{1,2}/.exec(m.t||"");if(d&&!m.fsrc&&!(+m.atual)&&+m.alvo===+d[1]){m.alvo="";save(m);}});}
+
+VIEWS.ciclo=()=>{const L=m27Metas();m27Corrigir(L);
+  let h=topbar("2027","ciclo");
   if(!L.length&&!m27Cats().length)h+=empty("ciclo","Monte o seu 2027","Cole sua lista de metas para criar tudo de uma vez, ou comece por uma categoria.",`<button class="btn" data-a="m27Importar">Colar minha lista</button> <button class="btn ghost" data-a="m27Cat">Criar categoria</button>`);
-  else h+=ab==="mapa"?m27Mapa(L):m27Quadro(L)+`<button class="lk" data-a="m27Importar">Colar mais metas</button>`;
+  else{h+=m27Quadro(L)+`<button class="lk" data-a="m27Importar">Colar mais metas</button>`;after(m27Arrastar);}
   return `<div class="app m27">${h}</div>${fab("m27Nova","Nova meta")}`;};
-ACT.m27Aba=el=>{VIEW.ct=el.dataset.v;rr();};
 ACT.m27Filtro=el=>{VIEW.cat=el.dataset.v;rr();};
 
 /* ---------- marcar ---------- */
-function m27Festa(m){const n=m27Metas().filter(x=>x.feito).length*M27_XP;toast("trophy",n%M27_NIVEL<M27_XP?"Subiu de nível! 🎉":"Missão concluída! +"+M27_XP+" XP",m.t);if(navigator.vibrate)navigator.vibrate(60);}
+function m27Festa(m){toast("trophy","Missão concluída! 🎉",m.t);if(navigator.vibrate)navigator.vibrate(60);}
 ACT.m27Feito=el=>{const m=getD(el.dataset.id);if(!m)return;
   if(m.fsrc)return toast("zap","Meta automática","Ela se conclui sozinha com os seus registros.");
   m.feito=!m.feito;if(m.feito&&+m.alvo>0){m.antes=+m.atual||0;m.atual=+m.alvo;}else if(!m.feito&&+m.alvo>0)m.atual=m.antes||0;
@@ -64,26 +69,25 @@ ACT.m27Mais=el=>{const m=getD(el.dataset.id);if(!m)return;m.atual=(+m.atual||0)+
 
 /* ---------- meta: criar, editar, comentar ---------- */
 let M27_FOTO=null;
-ACT.m27Nova=el=>m27Form(null,el.dataset.cat||VIEW.cat||"",!!el.dataset.sonho);
+ACT.m27Nova=el=>m27Form(null,el.dataset.cat||VIEW.cat||"");
 ACT.m27Editar=el=>m27Form(getD(el.dataset.id));
-function m27Form(m,cat,sonho){M27_FOTO=null;const cats=m27Cats(),v=m||{cat,sonho,fonte:"manual"};
+function m27Form(m,cat){M27_FOTO=null;const cats=m27Cats(),v=m||{cat,fonte:"manual"};
   sheet(`<h2>${m?"Meta":"Nova meta"}</h2>
   <label class="fld"><span>Meta</span><input id="gT" value="${esc(v.t||"")}" placeholder="Ex.: 250 treinos na academia" autofocus></label>
   <label class="fld"><span>Categoria</span><select id="gC"><option value="">Sem categoria</option>${cats.map(c=>`<option value="${c.id}" ${v.cat===c.id?"selected":""}>${esc(c.e)} ${esc(c.n)}</option>`).join("")}</select></label>
   <label class="fld"><span>Como marcar</span><select id="gF">${M27_FONTES.map(f=>`<option value="${f[0]}" ${(v.fonte||"manual")===f[0]?"selected":""}>${f[1]}</option>`).join("")}</select></label>
   <div class="tri"><label class="fld"><span>Alvo (número)</span><input id="gA" inputmode="decimal" value="${v.alvo||""}"></label><label class="fld"><span>Atual</span><input id="gN" inputmode="decimal" value="${v.atual||""}" ${v.fsrc?"disabled":""}></label><label class="fld"><span>Prazo</span><input id="gP" type="date" value="${esc(v.prazo||"")}"></label></div>
-  <label class="fld"><span><input type="checkbox" id="gS" ${v.sonho?"checked":""}> No mapa dos sonhos</span></label>
   ${v.img?imgTag(v.img,"t","m27prev"):""}<button class="btn ghost full" id="gI">${ic("camera")} ${v.img?"Trocar foto":"Foto do sonho"}</button>
   ${(v.com||[]).length?`<div class="fld"><span>Comentários</span>${v.com.map((c,i)=>`<div class="mit"><span class="grow">${esc(c.t)}<small class="tiny faint" style="display:block">${fdate(c.d)}</small></span><button class="ib" data-i="${i}" aria-label="Apagar comentário">${ic("trash-2")}</button></div>`).join("")}</div>`:""}
   <label class="fld"><span>Novo comentário / o que está acontecendo</span><textarea id="gM"></textarea></label>
   <div class="btns"><button class="btn full" id="gS2">Salvar</button>${m?`<button class="btn danger full" id="gX">Apagar meta</button>`:""}</div>`,s=>{
-  s.querySelector("#gT").addEventListener("change",e=>{if(m)return;const f=m27Fonte(e.target.value),n=/\d+/.exec(e.target.value);s.querySelector("#gF").value=f;if(n&&!s.querySelector("#gA").value)s.querySelector("#gA").value=n[0];});
+  s.querySelector("#gT").addEventListener("change",e=>{if(m)return;const f=m27Fonte(e.target.value),n=/^\s*(\d+)/.exec(e.target.value);s.querySelector("#gF").value=f;if(n&&!s.querySelector("#gA").value)s.querySelector("#gA").value=n[1];});
   s.querySelector("#gI").onclick=async()=>{const F=await pickFiles(false);if(!F.length)return;try{M27_FOTO=await processImage(F[0]);s.querySelector("#gI").textContent="Foto escolhida ✓";}catch(e){toast("triangle-alert","Não consegui abrir a foto","");}};
   s.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{m.com.splice(+b.dataset.i,1);save(m);closeSheet();rr();m27Form(m);});
   s.querySelector("#gS2").onclick=async e=>{const t=s.querySelector("#gT").value.trim();if(!t)return toast("triangle-alert","Escreva a meta","");e.currentTarget.disabled=true;
     const d=m||{id:"ano_"+nid(),c:"ano",o:Date.now(),ano:M27_ANO,feito:false,com:[]},fonte=s.querySelector("#gF").value;
     if(d.fsrc&&fonte!==d.fonte){d.fsrc="";d.fbase=0;d.feito=false;}
-    Object.assign(d,{t,cat:s.querySelector("#gC").value,fonte,alvo:num(s.querySelector("#gA").value)||"",prazo:s.querySelector("#gP").value,sonho:s.querySelector("#gS").checked});
+    Object.assign(d,{t,cat:s.querySelector("#gC").value,fonte,alvo:num(s.querySelector("#gA").value)||"",prazo:s.querySelector("#gP").value});
     if(!d.fsrc)d.atual=num(s.querySelector("#gN").value);
     if(fonte!=="manual"&&!d.un)d.un=(META_FONTES.find(f=>f[0]===fonte)||[])[2]||"";
     const c=s.querySelector("#gM").value.trim();if(c)(d.com=d.com||[]).push({d:TODAY(),t:c});
