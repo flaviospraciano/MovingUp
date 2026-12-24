@@ -56,6 +56,7 @@ function onClick(e){const b=e.target.closest("[data-t]");if(!b)return;e.stopProp
   if(k==="pause"){audio();if(T.done)return start(T.total);if(T.paused!=null){T.end=Date.now()+T.paused;T.paused=null;lock(true);loop();}else{T.paused=left();clearInterval(tick);lock(false);}keep();paint();}}
 VIEWS.timer=()=>{setTimeout(show,0);return `<div class="app">${topbar("Temporizador","timer")}<div class="empty"><button class="btn" data-a="tmrAbrir">Abrir temporizador</button></div></div>`;};
 ACT.tmrAbrir=show;
+ACT.tmrEstudar=()=>{open=true;box();if(T&&!T.done){show();}else{guard();start(1500000);}};
 addEventListener("popstate",hide);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&T&&T.paused==null&&!T.done){lock(true);paint();}});
 if(T&&!T.done&&T.paused==null){if(left())loop();else{T=null;keep();}}
