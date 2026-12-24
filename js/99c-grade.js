@@ -18,24 +18,37 @@ const s=document.createElement("style");s.textContent=`
 (()=>{
 const feito=()=>single("grade27",{m:{}});
 const chave=(g,c,d,t)=>[g,c.n,d.n,t].join("|");
-const conta=(g,c,d,m)=>d.t.filter((_,i)=>m[chave(g,c,d,i)]).length;
+/* quebra o tópico nos subitens numerados do edital (5.1, 5.1.1 ...) */
+const nos=(t,i,root)=>{const re=/(^|\s)(\d{1,2}(?:\.\d{1,2}){1,4})\.\s+(?=[A-ZÁÉÍÓÚÂÊÔ“(])/g,x=[...t.matchAll(re)];
+  const L=[{num:String(i+1),txt:(x.length?t.slice(0,x[0].index):t).trim(),nivel:0,key:root}];
+  x.forEach((a,j)=>L.push({num:a[2],txt:t.slice(a.index+a[0].length,j+1<x.length?x[j+1].index:t.length).trim(),key:root+"|"+a[2]}));
+  const base=Math.min(...L.slice(1).map(n=>n.num.split(".").length));L.slice(1).forEach(n=>n.nivel=n.num.split(".").length-base+1);
+  L.forEach((n,j)=>{let f=[];for(let k=j+1;k<L.length&&L[k].nivel>n.nivel;k++)if(!(L[k+1]&&L[k+1].nivel>L[k].nivel))f.push(L[k].key);n.folhas=f.length?f:[n.key];n.folha=!f.length;});
+  return L;};
+const arvore=(g,c,d)=>d.t.map((t,i)=>nos(t,i,chave(g,c,d,i)));
+/* marcação antiga do tópico inteiro continua valendo para os subitens */
+const marcado=(m,k)=>!!(m[k]||m[k.split("|").slice(0,4).join("|")]);
+const conta=(A,m)=>{const f=A.flat().filter(n=>n.folha);return [f.filter(n=>marcado(m,n.key)).length,f.length];};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 VIEWS.grade=()=>{const k=GRADE[VIEW.g]?VIEW.g:"rfb",G=GRADE[k],ci=Math.min(VIEW.ci||0,G.c.length-1),c=G.c[ci],di=Math.min(VIEW.di||0,c.d.length-1),d=c.d[di],m=feito().m||{};
   const dias=Math.round((new Date(G.prova+"T12:00")-new Date(TODAY()+"T12:00"))/864e5);
   const br=s=>s.split("-").reverse().join("/");
-  const pts=c.d.reduce((a,x)=>a+x.q*x.p,0),n=conta(k,c,d,m);
+  const pts=c.d.reduce((a,x)=>a+x.q*x.p,0),A=arvore(k,c,d),[n,tot]=conta(A,m);
   const chips=(list,sel,attr)=>`<div class="chips">${list.map(([v,l])=>`<button data-a="grSel" data-k="${attr}" data-val="${v}" aria-pressed="${String(v)===String(sel)}">${esc(l)}</button>`).join("")}</div>`;
   return `<div class="app gr">${topbar("Grade programática","grade")}
   ${chips(Object.entries(GRADE).map(([v,x])=>[v,x.n]),k,"g")}
   <div class="card"><b>${dias>0?dias+" dias para a prova":dias===0?"A prova é hoje":"Prova aplicada"}</b><div class="small">Prova: ${br(G.prova)}${G.insc?" · inscrições até "+br(G.insc):""}</div></div>
   ${G.c.length>1?chips(G.c.map((x,i)=>[i,x.n]),ci,"ci"):""}
-  <div class="cols"><div>${c.d.map((x,i)=>{const p=pct(conta(k,c,x,m),x.t.length);return `<button class="dis ${i===di?"on":""}" data-a="grSel" data-k="di" data-val="${i}"><small>${x.q} q${x.p>1?" · peso "+x.p:""} · ${p}%</small><b>${esc(x.n)}</b><span><i style="width:${p}%"></i></span></button>`;}).join("")}</div>
-  <div class="card" id="grTop"><h2>${esc(d.n)}</h2><div class="small">${d.q} questões · ${d.q*d.p} de ${pts} pontos · ${n} de ${d.t.length} tópicos</div><span class="pg"><i style="width:${pct(n,d.t.length)}%"></i></span>
+  <div class="cols"><div>${c.d.map((x,i)=>{const p=pct(...conta(arvore(k,c,x),m));return `<button class="dis ${i===di?"on":""}" data-a="grSel" data-k="di" data-val="${i}"><small>${x.q} q${x.p>1?" · peso "+x.p:""} · ${p}%</small><b>${esc(x.n)}</b><span><i style="width:${p}%"></i></span></button>`;}).join("")}</div>
+  <div class="card" id="grTop"><h2>${esc(d.n)}</h2><div class="small">${d.q} questões · ${d.q*d.p} de ${pts} pontos · ${n} de ${tot} itens</div><span class="pg"><i style="width:${pct(n,tot)}%"></i></span>
   <button class="btn full" data-a="tmrEstudar" style="margin:12px 0">▶ Estudar 25 min</button>
-  ${d.t.map((t,i)=>`<button class="tp" data-a="grOk" data-key="${esc(chave(k,c,d,i))}" aria-pressed="${!!m[chave(k,c,d,i)]}"><b>✓</b><span>${i+1}. ${esc(t)}</span></button>`).join("")}</div></div></div>`;};
+  ${A.flat().map(x=>`<button class="tp" style="padding-left:${x.nivel*24}px" data-a="grOk" data-keys="${esc(JSON.stringify(x.folhas))}" aria-pressed="${x.folhas.every(k=>marcado(m,k))}"><b>✓</b><span>${x.num}. ${esc(x.txt)}</span></button>`).join("")}</div></div></div>`;};
 ACT.grSel=el=>{const k=el.dataset.k,v=el.dataset.val;if(k==="g"){VIEW.g=v;VIEW.ci=VIEW.di=0;}else{VIEW[k]=+v;if(k==="ci")VIEW.di=0;}rr();
   if(k==="di"&&innerWidth<900)document.getElementById("grTop").scrollIntoView({behavior:"smooth"});};
-ACT.grOk=el=>{const x=feito();x.m=x.m||{};const k=el.dataset.key;if(x.m[k])delete x.m[k];else x.m[k]=TODAY();save(x);rr();};
+ACT.grOk=el=>{const x=feito();x.m=x.m||{};const K=JSON.parse(el.dataset.keys),on=!K.every(k=>marcado(x.m,k));
+  const root=K[0].split("|").slice(0,4).join("|");
+  if(x.m[root]){const [g,cn,dn,i]=root.split("|"),d=GRADE[g].c.find(c=>c.n===cn).d.find(d=>d.n===dn);nos(d.t[+i],+i,root).filter(n=>n.folha).forEach(n=>x.m[n.key]=x.m[root]);if(!K.includes(root))delete x.m[root];}
+  K.forEach(k=>{if(on)x.m[k]=TODAY();else delete x.m[k];});save(x);rr();};
 ACT.grAbrir=el=>go({v:"grade",g:el.dataset.g});
 /* nas metas de 2027, o nome do concurso abre a grade */
 const _card=m27Card;m27Card=function(m){const h=_card(m),t=m.t||"";
