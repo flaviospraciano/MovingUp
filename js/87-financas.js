@@ -454,55 +454,40 @@ function finFxLinha(b,k){const p=String(b.desc||"").match(/(\d{1,2})\s*\/\s*(\d{
   return `<div class="fxr"><span class="fxr-a">${fdate(b.d).slice(0,5)}</span><span class="fxr-n"><b title="${esc(finBanco(b))}">${esc(n)}</b><small>${esc(b._banco||"")}${p?` · parcela ${p[1]} de ${p[2]}`:""}${neg?" · crédito do banco":""}</small></span><b class="fxr-v${neg?" pos":""}">${neg?"−"+money(-b.v):money(b.v)}</b><button class="fxr-ed" data-a="finRen" data-v="${esc(b.id)}" title="Renomear" aria-label="Renomear ${esc(n)}">${ic("pencil")}</button></div>`;}
 function finFatBox(){let C=[];try{C=finCartoes().filter(c=>c.proxVence&&(c.futuras||[]).length);}catch(e){}
   if(!C.length)return `<div class="fx-empty">Nenhum cartão encontrado no banco ainda.</div>`;
-  const mes0=C[0].proxVence.slice(0,7),mesmo=C.every(c=>c.proxVence.slice(0,7)===mes0);const mesN=finMesN[+mes0.slice(5)-1];
-  const tot=C.reduce((a,c)=>a+c.falta,0);
-  const s1=`<section class="fxsec"><div class="fxh"><h3>${mesmo?"Faturas de "+mesN:"Faturas que vencem agora"}</h3><span class="fxh-s">${C.every(c=>c.conf)?"valores conferidos com o banco":""}</span></div>
-    <div class="fxcs">${C.map(finFxCard).join("")}</div>
-    ${C.length>1?`<div class="fxtot"><span>Total ${mesmo?"de "+mesN:"a pagar"} nos ${C.length} cartões</span><b>${money(tot)}</b></div>`:""}</section>`;
-  /* próximas faturas: barras empilhadas por banco, clique para ver os itens */
-  const N=6,k=Math.min(Math.max(+VIEW.finFatM||0,0),N-1);const val=(c,i)=>i===0?c.falta:((c.futuras[i]||{}).total||0);
-  const tots=[...Array(13)].map((_,i)=>C.reduce((a,c)=>a+val(c,i),0));const mx=Math.max(1,...tots.slice(0,N));
-  const W=fxLarg(false),H=230,T=30,Bb=46,cw=(W-16)/N,bw=Math.min(64,cw*.42);const yh=v=>v/mx*(H-T-Bb);
-  const bars=[...Array(N)].map((_,i)=>{const w=C[0].futuras[i];if(!w)return"";const cx=8+cw*i+cw/2;let y0=H-Bb;
-    const segs=C.map(c=>{const v=val(c,i);if(v<=0.009)return"";const h=Math.max(2,yh(v));y0-=h;return `<rect class="fx-sg" x="${(cx-bw/2).toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${finBancoCor(c.banco)}"><title>${esc(c.banco)}: ${money(v)}</title></rect>`;}).join("");
-    const lbl=tots[i]<=0.009?(i===0?"paga ✓":"R$ 0"):fxK(tots[i]);
-    return `<g class="fx-col${i===k?" on":""}" data-a="finFatM" data-v="${i}" role="button" tabindex="0" aria-label="Fatura de ${finMesN[+w.vence.slice(5,7)-1]}: ${money(tots[i])}" aria-pressed="${i===k}">
-      <rect class="fx-hit" x="${(8+cw*i+3).toFixed(1)}" y="4" width="${(cw-6).toFixed(1)}" height="${H-8}" rx="10"/>${segs}
-      <text x="${cx.toFixed(1)}" y="${(y0-9).toFixed(1)}" class="fx-bl${tots[i]<=0.009&&i===0?" z":""}">${lbl}</text>
-      <text x="${cx.toFixed(1)}" y="${H-24}" class="fx-bm${i===k?" on":""}">${fxMesAno(w.vence)}</text>${i===0?`<text x="${cx.toFixed(1)}" y="${H-6}" class="fx-bm${i===k?" on":""}">falta pagar</text>`:""}</g>`;}).join("");
-  let fimK=-1;for(let i=1;i<13;i++)if(tots[i]>0.009)fimK=i;
-  const w1=C[0].futuras[1];const hist=w1?`Em <b>${finMesN[+w1.vence.slice(5,7)-1]}</b> você paga <b>${money(tots[1])}</b>${tots[2]<tots[1]-1?`, e depois cai para <b>${money(tots[2])}</b>`:tots[2]>tots[1]+1?`, e depois sobe para <b>${money(tots[2])}</b>`:""}. ${fimK>=12?"Algumas parcelas de hoje continuam por mais de um ano.":fimK>0?`As parcelas que você tem hoje terminam em <b>${finMesN[+C[0].futuras[fimK].vence.slice(5,7)-1]} de ${C[0].futuras[fimK].vence.slice(0,4)}</b>.`:"Depois disso, nenhuma parcela marcada."}`:"";
-  const s2=`<section class="fxsec"><div class="fxh"><h3>Próximas faturas</h3><div class="fxlg2">${C.map(c=>`<span><i style="background:${finBancoCor(c.banco)}"></i>${esc(c.banco)}</span>`).join("")}</div></div>
-    <p class="fxst">${hist}</p>
-    <svg class="fxbars" viewBox="0 0 ${W} ${H}" role="group" aria-label="Valor das próximas faturas por mês">${bars}</svg>
-    <div class="cmd-s">Toque num mês para ver o que vem nele. Os meses seguintes já contam as parcelas que faltam de cada compra.</div></section>`;
-  /* itens da fatura escolhida */
-  const sel=C.some(c=>c.banco===VIEW.finFat)?VIEW.finFat:"";const CC=C.filter(c=>!sel||c.banco===sel);const wk=C[0].futuras[k];const mesK=finMesN[+wk.vence.slice(5,7)-1];
-  let rows=[],cob=0,nItens=0;
-  if(k===0){const its=CC.flatMap(c=>c.itens.map(b=>Object.assign({},b,{_banco:c.banco})));const cb=its.filter(b=>FX_COB.test(b.desc||""));cob=Math.round(cb.reduce((a,b)=>a+(+b.v||0),0)*100)/100;
-    const ok=its.filter(b=>!FX_COB.test(b.desc||"")).sort((a,b)=>b.v-a.v);nItens=ok.length;rows=ok.map(b=>finFxLinha(b,0));
-    if(cb.length&&Math.abs(cob)>0.009)rows.unshift(`<div class="fxr cob"><span class="fxr-a">${ic("triangle-alert")}</span><span class="fxr-n"><b>Cobranças do banco por atraso</b><small>${cb.length} lançamentos: multa, juros, IOF e os créditos que o banco devolveu</small></span><b class="fxr-v ${cob>0?"neg":"pos"}">${cob<0?"−"+money(-cob):money(cob)}</b><span></span></div>`);}
-  else{const its=CC.flatMap(c=>((c.futuras[k]||{}).L||[]).map(x=>({...x,banco:c.banco}))).sort((a,b)=>b.v-a.v);nItens=its.length;
-    rows=its.map(x=>{const b=getD(x.id);const nome=(b&&b.nomeUser)||x.n;return `<div class="fxr"><span class="fxr-a">${x.p}/${x.t}</span><span class="fxr-n"><b>${esc(nome)}</b><small>${esc(x.banco)} · parcela ${x.p} de ${x.t}${x.p===x.t?" · a última":""}</small></span><b class="fxr-v">${money(x.v)}</b><button class="fxr-ed" data-a="finRen" data-v="${esc(x.id)}" title="Renomear" aria-label="Renomear ${esc(nome)}">${ic("pencil")}</button></div>`;});}
-  const totK=CC.reduce((a,c)=>a+(k===0?c.aberta:(c.futuras[k]||{}).total||0),0);
+  /* fatura paga some daqui e só volta quando virar o mês */
+  const hm=TODAY().slice(0,7);
+  const paga=c=>!!c.pagoManual||c.falta<=0.009||(c.proxVence.slice(0,7)>hm&&c.ultPaga&&String((c.ult||{}).vence||"").slice(0,7)===hm);
+  const A=C.filter(c=>!paga(c));
+  const mes0=A.length?A[0].proxVence.slice(0,7):"",mesmo=A.every(c=>c.proxVence.slice(0,7)===mes0);
+  const tot=A.reduce((a,c)=>a+c.falta,0);
+  const s1=A.length?`<section class="fxsec"><div class="fxh"><h3>${mesmo?"Faturas de "+finMesN[+mes0.slice(5)-1]:"Faturas que vencem agora"}</h3><span class="fxh-s">${A.every(c=>c.conf)?"valores conferidos com o banco":""}</span></div>
+    <div class="fxcs">${A.map(finFxCard).join("")}</div>
+    ${A.length>1?`<div class="fxtot"><span>Total ${mesmo?"de "+finMesN[+mes0.slice(5)-1]:"a pagar"} nos ${A.length} cartões</span><b>${money(tot)}</b></div>`:""}</section>`:"";
+  /* itens da fatura em aberto */
+  let s3="";
+  if(A.length){
+  const sel=A.some(c=>c.banco===VIEW.finFat)?VIEW.finFat:"";const CC=A.filter(c=>!sel||c.banco===sel);const mesK=finMesN[+CC[0].proxVence.slice(5,7)-1];
+  const its=CC.flatMap(c=>c.itens.map(b=>Object.assign({},b,{_banco:c.banco})));const cb=its.filter(b=>FX_COB.test(b.desc||""));const cob=Math.round(cb.reduce((a,b)=>a+(+b.v||0),0)*100)/100;
+  const ok=its.filter(b=>!FX_COB.test(b.desc||"")).sort((a,b)=>b.v-a.v);const nItens=ok.length;const rows=ok.map(b=>finFxLinha(b,0));
+  if(cb.length&&Math.abs(cob)>0.009)rows.unshift(`<div class="fxr cob"><span class="fxr-a">${ic("triangle-alert")}</span><span class="fxr-n"><b>Cobranças do banco por atraso</b><small>${cb.length} lançamentos: multa, juros, IOF e os créditos que o banco devolveu</small></span><b class="fxr-v ${cob>0?"neg":"pos"}">${cob<0?"−"+money(-cob):money(cob)}</b><span></span></div>`);
+  const totK=CC.reduce((a,c)=>a+c.aberta,0);
   const ver=VIEW.finFatVer,lim=ver?rows.length:Math.min(6,rows.length);
-  const seg=`<div class="fx-seg" role="radiogroup" aria-label="Filtrar por cartão">${[{banco:""}].concat(C).map(c=>`<button role="radio" aria-checked="${sel===c.banco}" class="${sel===c.banco?"on":""}" data-a="finFat" data-v="${esc(c.banco)}">${c.banco?`<i style="background:${finBancoCor(c.banco)}"></i>`:""}${c.banco?esc(c.banco):"Todos"}</button>`).join("")}</div>`;
-  const s3=`<section class="fxsec"><div class="fxh"><h3>O que tem na fatura de ${mesK}</h3>${seg}</div>
-    <div class="fxh-s">${nItens} ${nItens===1?"item":"itens"} · ${k===0?"fatura":"previsão"} ${money(totK)}${k===0&&CC.some(c=>c.pagoAnt>0.009)?` · você já pagou ${money(CC.reduce((a,c)=>a+c.pagoAnt,0))}`:""}</div>
+  const seg=`<div class="fx-seg" role="radiogroup" aria-label="Filtrar por cartão">${[{banco:""}].concat(A).map(c=>`<button role="radio" aria-checked="${sel===c.banco}" class="${sel===c.banco?"on":""}" data-a="finFat" data-v="${esc(c.banco)}">${c.banco?`<i style="background:${finBancoCor(c.banco)}"></i>`:""}${c.banco?esc(c.banco):"Todos"}</button>`).join("")}</div>`;
+  s3=`<section class="fxsec"><div class="fxh"><h3>O que tem na fatura de ${mesK}</h3>${seg}</div>
+    <div class="fxh-s">${nItens} ${nItens===1?"item":"itens"} · fatura ${money(totK)}${CC.some(c=>c.pagoAnt>0.009)?` · você já pagou ${money(CC.reduce((a,c)=>a+c.pagoAnt,0))}`:""}</div>
     <div class="fxl0">${rows.slice(0,lim).join("")||`<div class="fx-empty">Nada nesta fatura.</div>`}</div>
     ${rows.length>6?`<button class="fxmore" data-a="finFatVer">${ver?"Mostrar menos":`Ver todos os ${nItens} itens`} ${ic(ver?"chevron-up":"chevron-down")}</button>`:""}</section>`;
+  }
   /* limite e melhor dia */
   const s4=`<section class="fxsec"><div class="fxh"><h3>Limite e melhor dia para comprar</h3></div><div class="fxlims">${C.map(c=>{const pl=Math.min(1,c.pctLim||0);const a=pl>=.8?"att":"";
     return `<div class="fxlm"><div class="fxlm-h">${finBadge(c.banco)}<span class="fxlm-p ${a}">${Math.round(pl*100)}% usado</span></div>
      <div class="fxlm-v">${money(Math.max(0,c.disp||0))}<small>livres de ${money(c.limEf)}</small></div>
      <div class="fxlm-bar" role="img" aria-label="${Math.round(pl*100)}% do limite usado"><i class="${a}" style="width:${(pl*100).toFixed(1)}%"></i></div>
      <div class="fxlm-d">${c.melhorDia?`Comprando a partir de <b>${finDM(c.melhorDia)}</b>, você só paga em <b>${finDM(c.pagaEm)}</b>.`:""}${c.limEf<(+c.limite||0)-1?` O limite foi ajustado por você no app (o banco libera até ${money(c.limite)}).`:""}</div></div>`;}).join("")}</div></section>`;
-  return s1+s2+s3+s4;}
-ACT.finFatM=_x=>{VIEW.finFatM=+FINV(_x)||0;VIEW.finFatVer=false;fxRe();};
+  return s1+s3+s4;}
 ACT.finFat=_x=>{const v=FINV(_x);VIEW.finFat=VIEW.finFat===v?"":v;fxRe();};
 ACT.finFatVer=()=>{VIEW.finFatVer=!VIEW.finFatVer;fxRe();};
 /* teclado nas barras (Enter/Espaço) */
-document.addEventListener("keydown",e=>{const g=e.target&&e.target.closest&&e.target.closest(".fxbars .fx-col");if(!g||(e.key!=="Enter"&&e.key!==" "))return;e.preventDefault();ACT.finFatM(g);});
 
 /* pagar fatura: valor, copiar, abrir o app do banco, marcar como paga */
 function finAppBanco(b){const A={"Nubank":["com.nu.production","https://app.nubank.com.br/"],"Mercado Pago":["com.mercadopago.wallet","https://www.mercadopago.com.br/home"]}[b];if(!A)return "";

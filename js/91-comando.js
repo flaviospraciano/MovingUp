@@ -159,8 +159,7 @@ function montar(app){
      <div class="cmd-slot cmd-gr">
      </div>
     </div>
-    <div class="cmd-c cmd-hab"><div class="cmd-h">${ic("list-checks")} Hábitos · últimos 21 dias<button class="lk small r" data-a="tab" data-v='${gvA({v:"habitos"})}'>Abrir ${ic("chevron-right")}</button></div>${habitos(D,21)}</div>
-    <div class="cmd-c"><div class="cmd-h">${ic("file-text")} Editais em andamento<span class="r">${D.aguardo.length} no aguardo · ${D.contemp.length} a receber</span></div>${editais(D)}</div>`;
+    <div class="cmd-c cmd-hab"><div class="cmd-h">${ic("list-checks")} Hábitos · últimos 21 dias<button class="lk small r" data-a="tab" data-v='${gvA({v:"habitos"})}'>Abrir ${ic("chevron-right")}</button></div>${habitos(D,21)}</div>`;
   const st=grid.querySelector(".cmd-td");
   if(todoCard){const w=document.createElement("div");w.className="cmd-c cmd-todo";if(todoSec)w.appendChild(todoSec);w.appendChild(todoCard);st.appendChild(w);}else st.remove();
   const sq=grid.querySelector(".cmd-qg");
