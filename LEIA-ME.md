@@ -286,7 +286,7 @@ Arquivos: o novo `js/61-camera.js`, mais `js/11-gratidao.js`, `js/02-modulos.js`
 
 > **Importante: gere o APK de novo no PWABuilder.** Os atalhos do ícone e o "Compartilhar com o Moving Up" ficam gravados no APK. Sem um APK novo, o resto funciona, mas esses dois não aparecem.
 
-**Tudo é gratuito.** Nada nesta versão pede cartão. A IA usa a mesma chave grátis do Google AI Studio (não ative cobrança no projeto). O Strava é grátis. A ElevenLabs entra pelo plano grátis, que não pede cartão: quando os minutos grátis do mês acabam, o Jarvis volta sozinho para a voz do Gemini, sem cobrar nada.
+**Tudo é gratuito.** Nada nesta versão pede cartão. A IA usa a mesma chave grátis do Google AI Studio (não ative cobrança no projeto). A ElevenLabs entra pelo plano grátis, que não pede cartão: quando os minutos grátis do mês acabam, o Jarvis volta sozinho para a voz do Gemini, sem cobrar nada.
 
 ### Jarvis
 - **Cérebro novo: Gemini 4 Hydrogen** (lançado em 12/11/2026, plano gratuito), com reserva automática no Gemini 3.8 Flash. **Correção importante:** o Gemini 4 recusa o parâmetro antigo de "pensamento" (dava erro 400 e deixava o Jarvis lento). Agora cada modelo recebe o parâmetro certo: rápido nas respostas do dia a dia e profundo nas análises.
@@ -312,7 +312,6 @@ Arquivos: o novo `js/61-camera.js`, mais `js/11-gratidao.js`, `js/02-modulos.js`
 - **Sem treino mínimo.** Com 2 dias ou mais sem academia ou outro treino, a Início abre com um alerta de urgência máxima para o próximo treino, com contagem regressiva. Os avisos com o app fechado e a fala do Jarvis também entram nesse tom.
 - **Contador de flexões e agachamentos pela câmera** (Semana do desafio e Início): conta as repetições e marca a série sozinho quando bate a meta, com descanso entre séries. Roda no próprio celular, nada vai para a internet. Na primeira vez baixa uns 10 MB.
 - **Importar corrida do relógio:** compartilhe o arquivo GPX, TCX, FIT ou o ZIP exportado (Strava, Garmin, Coros, Amazfit…) com o Moving Up, ou toque em "Importar do relógio" na tela da Corrida. Distância, tempo, ritmo, subida, batimentos e o trajeto entram no dia certo, sem repetir.
-- **Strava conectado:** os treinos entram sozinhos. Veja "Como ligar o Strava" abaixo.
 - **A sua semana numa imagem** (domingo à tarde e segunda de manhã, na Início): imagem 1080 × 1920 pronta para os stories.
 - **Kegel completo:** desenhos novos da pelve com o músculo em destaque, que se mexe junto com o treino guiado; posições desenhadas; checagem antes de começar; voz guiando; modo discreto só com vibração; Kegel rápido de 2 minutos; sessão leve para dias de desconforto; "como foi?" e sugestão de subir de nível; progresso de 28 dias.
 
@@ -327,12 +326,6 @@ Arquivos: o novo `js/61-camera.js`, mais `js/11-gratidao.js`, `js/02-modulos.js`
 - **Cartas que abrem com o acontecimento:** "quando eu terminar a maratona", "quando passar no IBGE". O app liga a carta sozinho ao compromisso da agenda que combina com ela (inclusive um criado depois). Corrida de 42 km abre a da maratona. Acontecimentos de resultado pedem a sua confirmação.
 - **Você contra o você do mês passado:** placar métrica por métrica (mesmos dias do mês anterior), com o que falta para virar e quanto fazer por dia para passar o mês anterior inteiro.
 - **Exportar a sua vida** (Ajustes): planilha do Excel com uma aba por setor e um .zip com um Markdown por setor.
-
-### Como ligar o Strava (uma vez)
-1. No navegador, abra **strava.com/settings/api** e crie um aplicativo: nome *Moving Up*, site com o endereço do app e, em **Authorization Callback Domain**, só o domínio (por exemplo `seuusuario.github.io`).
-2. No app: **Ajustes → Recursos da versão 4.2 → Strava**. Cole o **Client ID** e o **Client Secret** (ficam só nos seus dados no Firebase, nunca no GitHub) e toque em **Salvar e conectar**.
-3. Autorize no Strava. Se aparecer "Falta um passo", abra o GitHub → **Actions → Strava do Moving Up → Run workflow** em até 10 minutos.
-4. Com o app fechado, o robô `.github/workflows/strava.yml` traz os treinos a cada 10 minutos usando o mesmo segredo **FIREBASE_SERVICE_ACCOUNT** dos avisos. Não precisa criar segredo novo.
 
 Arquivos: os novos `js/62-ia-42.js` (IA, voz, Ei Jarvis, encaixar, advogado do diabo), `js/63-busca-painel.js`, `js/64-rotina-tarefas.js`, `js/65-treino-42.js`, `js/66-kegel-42.js`, `js/67-dinheiro-42.js`, `js/68-prova-42.js`, `js/69-vida-42.js`, `automacao/strava.mjs`, `.github/workflows/strava.yml` e a pasta `icons/` (ícones dos atalhos), mais `js/42-academia.js` e `js/43-jarvis-sessoes.js` (sem treino mínimo), `js/02-modulos.js` (versão no rodapé), `moving-up.webmanifest` (atalhos e compartilhar), `sw.js`, `index.html`, `css/app.css` e este `LEIA-ME.md`.
 
@@ -355,7 +348,7 @@ Arquivos: os novos `js/62-ia-42.js` (IA, voz, Ei Jarvis, encaixar, advogado do d
 | `js/62-ia-42.js` | Jarvis 4.2: Gemini 4 Hydrogen, Decisions API, busca do Google, ferramentas, voz 3.8, ElevenLabs, Live 3.8, Ei Jarvis, encaixar, advogado do diabo |
 | `js/63-busca-painel.js` | atalhos do ícone, busca universal, painel na mesa, compartilhar, módulos fixos |
 | `js/64-rotina-tarefas.js` | tarefas repetidas, rotina na Início ligada aos Lembretes, lixeira de 5 dias |
-| `js/65-treino-42.js` | urgência sem treino mínimo, contador pela câmera, importar corrida, Strava, semana em imagem |
+| `js/65-treino-42.js` | urgência sem treino mínimo, contador pela câmera, importar corrida, semana em imagem |
 | `js/66-kegel-42.js` | Kegel: desenhos novos, voz, modo discreto, rápido de 2 min, progresso |
 | `js/67-dinheiro-42.js` | limite de gastos, categorias em lote, contas sem duplicar, linha do tempo, parcelas de edital |
 | `js/68-prova-42.js` | simulado de fim de semana e modo prova |
@@ -556,7 +549,7 @@ No computador, o card **Dinheiro** do Início ocupa a largura toda e tem três a
 - **Nada duplica.** Cada transação do banco tem um id fixo e vira no máximo um gasto (`exp_bk…`). O robô pode rodar quantas vezes for: o resultado é sempre o mesmo.
 - **Cópia de segurança:** os 362 gastos lançados à mão em 2026 estão no doc `backup_gastos_2026`. Para baixar em planilha: Ajustes → Open Finance → Baixar cópia.
 - **Painel (computador):** abas Mês, Ano e Movimentações. Toque em "Gasto no mês" ou "Entrou no mês" para ver a lista. Em cada linha dá para trocar a categoria ou marcar "é interno" / "contar". O robô respeita a sua escolha.
-- **Robôs no GitHub (.github/workflows):** `openfinance.yml` (a cada 3 h), `avisos.yml` (a cada 5 min) e `strava.yml` (a cada 10 min). Arquivos: `automacao/openfinance.mjs` e `automacao/classificar.mjs`.
+- **Robôs no GitHub (.github/workflows):** `openfinance.yml` (a cada 3 h) e `avisos.yml` (a cada 5 min). Arquivos: `automacao/openfinance.mjs` e `automacao/classificar.mjs`.
 
 ## v94 — Finanças Pro
 - **Quanto é meu de verdade:** contas + caixinhas (Mercado Pago) + investimentos (Tesouro) − o que você já deve nos cartões.
